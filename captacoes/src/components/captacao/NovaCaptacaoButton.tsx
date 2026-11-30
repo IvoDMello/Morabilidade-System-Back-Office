@@ -14,12 +14,14 @@ import {
 } from "@/components/ui/dialog";
 import { CaptacaoForm } from "./CaptacaoForm";
 import { AnexosPicker } from "./AnexosPicker";
+import { PreencherComIA } from "./PreencherComIA";
 import { createClient } from "@/lib/supabase/client";
 import { uploadFoto, uploadDocumento } from "@/lib/storage";
 import { orderBetween } from "@/lib/order";
 import { useApp } from "@/stores/app";
 import { dataCurta } from "@/lib/format";
 import type { CaptacaoInput } from "@/lib/schemas";
+import type { ResultadoIA } from "@/lib/ia-captacao";
 import { STATUS_LABEL, type Captacao, type Status } from "@/types";
 
 interface Duplicada {
@@ -53,6 +55,10 @@ export function NovaCaptacaoButton({
   // Duplicadas encontradas + dados aguardando confirmação do usuário.
   const [duplicadas, setDuplicadas] = useState<Duplicada[] | null>(null);
   const [pendente, setPendente] = useState<CaptacaoInput | null>(null);
+  // Leitura da IA aplicada ao formulário. `leituras` remonta o formulário a
+  // cada leitura nova: valores iniciais do react-hook-form só valem na montagem.
+  const [ia, setIa] = useState<ResultadoIA | null>(null);
+  const [leituras, setLeituras] = useState(0);
   const router = useRouter();
   const { cards, upsert } = useApp();
 
@@ -61,6 +67,7 @@ export function NovaCaptacaoButton({
     setDocs([]);
     setDuplicadas(null);
     setPendente(null);
+    setIa(null);
   }
 
   /**
@@ -215,13 +222,23 @@ export function NovaCaptacaoButton({
 
         {/* Form fica montado (só oculto) para não perder o que foi digitado. */}
         <div className={duplicadas ? "hidden" : "space-y-4"}>
+          <PreencherComIA
+            resultado={ia}
+            onPreenchido={(r) => {
+              setIa(r);
+              setLeituras((n) => n + 1);
+            }}
+          />
+
           <div className="rounded-lg border bg-muted/30 p-3">
             <p className="mb-2 text-sm font-medium">Fotos e documentos</p>
             <AnexosPicker fotos={fotos} setFotos={setFotos} docs={docs} setDocs={setDocs} />
           </div>
 
           <CaptacaoForm
-            defaultValues={defaults}
+            key={leituras}
+            defaultValues={ia ? { ...defaults, ...ia.valores } : defaults}
+            avisos={ia?.avisos}
             onSubmit={handleSubmit}
             submitLabel="Criar captação"
             checarTelefone

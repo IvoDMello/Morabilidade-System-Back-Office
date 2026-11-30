@@ -35,6 +35,13 @@ Morabilidade.
   **upload direto** ao Storage. Sem `sharp` no servidor (poupa cota e CPU).
 - Vídeos só por **URL externa**. Documentos por **signed URL de 5 min**.
 - Retenção de mídia: **90 dias** (`arquivado_em`, cron diário).
+- **Preencher com IA** (nova captação): o operador cola a conversa com o
+  proprietário, o texto do anúncio e prints; o Claude (Anthropic) devolve a
+  ficha e o **formulário de sempre** abre preenchido, com os campos duvidosos
+  em amarelo. A IA **nunca grava**: quem salva é o clique em "Criar captação".
+  A chamada roda no servidor (`api/captacao/extrair`), com `ANTHROPIC_API_KEY`;
+  sem ela o botão mostra um aviso e o resto funciona. Modelo padrão
+  `claude-opus-5-5` (centavos de dólar por leitura), trocável por `AI_MODEL`.
 
 ## Setup
 ```bash

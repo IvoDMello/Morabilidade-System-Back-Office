@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { captacaoSchema, type CaptacaoInput } from "@/lib/schemas";
 import { maskTelefone } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { AvisosIA, CampoCaptacao } from "@/lib/ia-captacao";
 import { TelefoneJaCadastrado } from "./TelefoneJaCadastrado";
 
 /**
@@ -30,17 +32,34 @@ const CAMPO = "h-12 rounded-xl border-[#e2e3dd] bg-white px-3.5 text-[15px]";
 const NUMERO =
   "w-full bg-transparent text-center text-[17px] font-bold leading-none text-[#2e302a] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
+/** Campo que a IA marcou para conferir: borda e fundo âmbar. */
+const CONFERIR = "border-amber-400 bg-amber-50";
+
+/** Motivo da IA para conferir o campo, logo abaixo dele. */
+function AvisoIA({ texto }: { texto?: string }) {
+  if (!texto) return null;
+  return (
+    <p className="flex items-start gap-1 text-xs text-amber-700">
+      <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
+      <span>{texto}</span>
+    </p>
+  );
+}
+
 /** Uma caixa da composição: o número grande e a unidade miúda por baixo. */
 function CaixaNumero({
   id,
   rotulo,
   destaque = false,
+  conferir = false,
   children,
 }: {
   id: string;
   rotulo: string;
   /** A metragem puxa a cor da casa: é o número que define o imóvel. */
   destaque?: boolean;
+  /** A IA marcou este número para conferir. */
+  conferir?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -48,7 +67,8 @@ function CaixaNumero({
       htmlFor={id}
       className={cn(
         "flex cursor-text flex-col items-center rounded-xl border px-1 pb-1.5 pt-2.5 focus-within:ring-2 focus-within:ring-ring",
-        destaque ? "border-[#e6dfb8] bg-[#f7f3e8]" : "border-[#e2e3dd] bg-white"
+        destaque ? "border-[#e6dfb8] bg-[#f7f3e8]" : "border-[#e2e3dd] bg-white",
+        conferir && CONFERIR
       )}
     >
       {children}
@@ -64,8 +84,14 @@ export function CaptacaoForm({
   onSubmit,
   submitLabel = "Salvar",
   checarTelefone = false,
+  avisos,
 }: {
   defaultValues?: Partial<CaptacaoInput>;
+  /**
+   * Campos que a IA preencheu com dúvida (ver PreencherComIA). Ficam em âmbar,
+   * com o motivo embaixo, até o operador mexer neles.
+   */
+  avisos?: AvisosIA;
   /** Retornar false sinaliza falha: o formulário continua marcado como sujo. */
   onSubmit: (data: CaptacaoInput) => Promise<void | boolean>;
   submitLabel?: string;
@@ -83,11 +109,14 @@ export function CaptacaoForm({
     reset,
     setValue,
     watch,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useForm<CaptacaoInput>({
     resolver: zodResolver(captacaoSchema),
     defaultValues,
   });
+
+  // Mexeu no campo, conferiu: o aviso da IA sai da frente.
+  const aviso = (campo: CampoCaptacao) => (dirtyFields[campo] ? undefined : avisos?.[campo]);
 
   // Alterações não salvas: avisa antes de fechar/recarregar a aba.
   useEffect(() => {
@@ -112,8 +141,13 @@ export function CaptacaoForm({
         <Label htmlFor="endereco" className={ROTULO}>
           Endereço *
         </Label>
-        <Input id="endereco" className={CAMPO} {...register("endereco")} />
+        <Input
+          id="endereco"
+          className={cn(CAMPO, aviso("endereco") && CONFERIR)}
+          {...register("endereco")}
+        />
         {errors.endereco && <p className="text-xs text-destructive">{errors.endereco.message}</p>}
+        <AvisoIA texto={aviso("endereco")} />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -121,13 +155,25 @@ export function CaptacaoForm({
           <Label htmlFor="apto" className={ROTULO}>
             Apto
           </Label>
-          <Input id="apto" placeholder="302" className={CAMPO} {...register("apto")} />
+          <Input
+            id="apto"
+            placeholder="302"
+            className={cn(CAMPO, aviso("apto") && CONFERIR)}
+            {...register("apto")}
+          />
+          <AvisoIA texto={aviso("apto")} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="unidade" className={ROTULO}>
             Unidade
           </Label>
-          <Input id="unidade" placeholder="—" className={CAMPO} {...register("unidade")} />
+          <Input
+            id="unidade"
+            placeholder="—"
+            className={cn(CAMPO, aviso("unidade") && CONFERIR)}
+            {...register("unidade")}
+          />
+          <AvisoIA texto={aviso("unidade")} />
         </div>
       </div>
 
@@ -135,7 +181,12 @@ export function CaptacaoForm({
         <Label htmlFor="bairro" className={ROTULO}>
           Bairro
         </Label>
-        <Input id="bairro" className={CAMPO} {...register("bairro")} />
+        <Input
+          id="bairro"
+          className={cn(CAMPO, aviso("bairro") && CONFERIR)}
+          {...register("bairro")}
+        />
+        <AvisoIA texto={aviso("bairro")} />
       </div>
 
       {/* Composição em caixinhas: são cinco números de um ou dois dígitos que
@@ -145,19 +196,19 @@ export function CaptacaoForm({
       <div className="space-y-1.5">
         <span className={cn(ROTULO, "block")}>Composição</span>
         <div className="grid grid-cols-5 gap-2">
-          <CaixaNumero id="quartos" rotulo="quartos">
+          <CaixaNumero id="quartos" rotulo="quartos" conferir={!!aviso("quartos")}>
             <input id="quartos" type="number" min={0} className={NUMERO} {...register("quartos")} />
           </CaixaNumero>
-          <CaixaNumero id="suites" rotulo="suítes">
+          <CaixaNumero id="suites" rotulo="suítes" conferir={!!aviso("suites")}>
             <input id="suites" type="number" min={0} className={NUMERO} {...register("suites")} />
           </CaixaNumero>
-          <CaixaNumero id="banheiros" rotulo="banh.">
+          <CaixaNumero id="banheiros" rotulo="banh." conferir={!!aviso("banheiros")}>
             <input id="banheiros" type="number" min={0} className={NUMERO} {...register("banheiros")} />
           </CaixaNumero>
-          <CaixaNumero id="vagas" rotulo="vagas">
+          <CaixaNumero id="vagas" rotulo="vagas" conferir={!!aviso("vagas")}>
             <input id="vagas" type="number" min={0} className={NUMERO} {...register("vagas")} />
           </CaixaNumero>
-          <CaixaNumero id="metragem" rotulo="m²" destaque>
+          <CaixaNumero id="metragem" rotulo="m²" destaque conferir={!!aviso("metragem")}>
             <input
               id="metragem"
               type="number"
@@ -168,13 +219,31 @@ export function CaptacaoForm({
             />
           </CaixaNumero>
         </div>
+        {/* As caixas são estreitas demais para o motivo caber embaixo de cada
+            uma: os avisos da composição vêm juntos, nomeando o número. */}
+        {(
+          [
+            ["quartos", "Quartos"],
+            ["suites", "Suítes"],
+            ["banheiros", "Banheiros"],
+            ["vagas", "Vagas"],
+            ["metragem", "m²"],
+          ] as const
+        ).map(([campo, nome]) =>
+          aviso(campo) ? <AvisoIA key={campo} texto={`${nome}: ${aviso(campo)}`} /> : null
+        )}
       </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="tipo_portaria" className={ROTULO}>
           Tipo de portaria
         </Label>
-        <Input id="tipo_portaria" className={CAMPO} {...register("tipo_portaria")} />
+        <Input
+          id="tipo_portaria"
+          className={cn(CAMPO, aviso("tipo_portaria") && CONFERIR)}
+          {...register("tipo_portaria")}
+        />
+        <AvisoIA texto={aviso("tipo_portaria")} />
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -182,7 +251,12 @@ export function CaptacaoForm({
           <Label htmlFor="proprietario_nome" className={ROTULO}>
             Nome do proprietário
           </Label>
-          <Input id="proprietario_nome" className={CAMPO} {...register("proprietario_nome")} />
+          <Input
+            id="proprietario_nome"
+            className={cn(CAMPO, aviso("proprietario_nome") && CONFERIR)}
+            {...register("proprietario_nome")}
+          />
+          <AvisoIA texto={aviso("proprietario_nome")} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="whatsapp" className={ROTULO}>
@@ -194,7 +268,7 @@ export function CaptacaoForm({
             render={({ field }) => (
               <Input
                 id="whatsapp"
-                className={CAMPO}
+                className={cn(CAMPO, aviso("whatsapp") && CONFERIR)}
                 inputMode="tel"
                 placeholder="(11) 98888-7777"
                 value={field.value ?? ""}
@@ -203,6 +277,7 @@ export function CaptacaoForm({
             )}
           />
           {errors.whatsapp && <p className="text-xs text-destructive">{errors.whatsapp.message}</p>}
+          <AvisoIA texto={aviso("whatsapp")} />
         </div>
       </div>
 
@@ -220,25 +295,53 @@ export function CaptacaoForm({
           <Label htmlFor="valor_venda" className={ROTULO}>
             Valor de venda (R$)
           </Label>
-          <Input id="valor_venda" className={CAMPO} inputMode="decimal" placeholder="0,00" {...register("valor_venda")} />
+          <Input
+            id="valor_venda"
+            className={cn(CAMPO, aviso("valor_venda") && CONFERIR)}
+            inputMode="decimal"
+            placeholder="0,00"
+            {...register("valor_venda")}
+          />
+          <AvisoIA texto={aviso("valor_venda")} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="valor_aluguel" className={ROTULO}>
             Aluguel pedido (R$)
           </Label>
-          <Input id="valor_aluguel" className={CAMPO} inputMode="decimal" placeholder="0,00" {...register("valor_aluguel")} />
+          <Input
+            id="valor_aluguel"
+            className={cn(CAMPO, aviso("valor_aluguel") && CONFERIR)}
+            inputMode="decimal"
+            placeholder="0,00"
+            {...register("valor_aluguel")}
+          />
+          <AvisoIA texto={aviso("valor_aluguel")} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="valor_condominio" className={ROTULO}>
             Condomínio (R$)
           </Label>
-          <Input id="valor_condominio" className={CAMPO} inputMode="decimal" placeholder="0,00" {...register("valor_condominio")} />
+          <Input
+            id="valor_condominio"
+            className={cn(CAMPO, aviso("valor_condominio") && CONFERIR)}
+            inputMode="decimal"
+            placeholder="0,00"
+            {...register("valor_condominio")}
+          />
+          <AvisoIA texto={aviso("valor_condominio")} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="valor_iptu" className={ROTULO}>
             IPTU (R$)
           </Label>
-          <Input id="valor_iptu" className={CAMPO} inputMode="decimal" placeholder="0,00" {...register("valor_iptu")} />
+          <Input
+            id="valor_iptu"
+            className={cn(CAMPO, aviso("valor_iptu") && CONFERIR)}
+            inputMode="decimal"
+            placeholder="0,00"
+            {...register("valor_iptu")}
+          />
+          <AvisoIA texto={aviso("valor_iptu")} />
         </div>
       </div>
 
@@ -246,15 +349,30 @@ export function CaptacaoForm({
         <Label htmlFor="anuncio_url" className={ROTULO}>
             Link do anúncio
           </Label>
-        <Input id="anuncio_url" className={CAMPO} inputMode="url" placeholder="https://..." {...register("anuncio_url")} />
+        <Input
+          id="anuncio_url"
+          className={cn(CAMPO, aviso("anuncio_url") && CONFERIR)}
+          inputMode="url"
+          placeholder="https://..."
+          {...register("anuncio_url")}
+        />
         {errors.anuncio_url && <p className="text-xs text-destructive">{errors.anuncio_url.message}</p>}
+        <AvisoIA texto={aviso("anuncio_url")} />
       </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="observacoes" className={ROTULO}>
             Observações
           </Label>
-        <Textarea id="observacoes" className="rounded-xl border-[#e2e3dd] bg-white text-[15px]" {...register("observacoes")} />
+        <Textarea
+          id="observacoes"
+          className={cn(
+            "rounded-xl border-[#e2e3dd] bg-white text-[15px]",
+            aviso("observacoes") && CONFERIR
+          )}
+          {...register("observacoes")}
+        />
+        <AvisoIA texto={aviso("observacoes")} />
       </div>
 
       <div className="space-y-1.5">
@@ -263,10 +381,14 @@ export function CaptacaoForm({
           </Label>
         <Textarea
           id="pendencias"
-          className="rounded-xl border-[#e2e3dd] bg-white text-[15px]"
+          className={cn(
+            "rounded-xl border-[#e2e3dd] bg-white text-[15px]",
+            aviso("pendencias") && CONFERIR
+          )}
           placeholder="O que trava esta captação"
           {...register("pendencias")}
         />
+        <AvisoIA texto={aviso("pendencias")} />
       </div>
 
       <div className="flex items-center justify-end gap-3">
