@@ -9,7 +9,6 @@ import {
   Pendentes,
   Ramo,
   RenaCorrendo,
-  RenaDourada,
 } from "./pecas";
 
 /**
@@ -134,7 +133,7 @@ export function NatalMoraMetricaCantos() {
   );
 }
 
-/** Dentro do cartão: brilho nos cantos, luzes no topo e a rena dourada. */
+/** Dentro do cartão: brilho nos cantos e luzes no topo. */
 export function NatalMoraMetricaCartao() {
   if (!temaNatalAtivo()) return null;
   return (
@@ -149,7 +148,6 @@ export function NatalMoraMetricaCartao() {
     >
       <Luzes quantidade={34} vaos={6} flecha={9} semente={73} fio="rgba(226,207,108,.35)" className="natal-so-desktop" style={{ top: 0, left: "12%", right: "12%" }} />
       <Luzes quantidade={14} vaos={3} flecha={9} semente={73} fio="rgba(226,207,108,.35)" className="natal-so-celular" style={{ top: 0, left: "12%", right: "12%" }} />
-      <RenaDourada style={{ left: "clamp(16px, 3vw, 40px)", bottom: 20, width: "clamp(70px, 8vw, 112px)", opacity: 0.8 }} />
     </div>
   );
 }
@@ -271,7 +269,6 @@ export function NatalMoraMetricaHero() {
     >
       <Ramo nome="morametrica-pagina-inf-esq" cedo style={{ left: 0, bottom: 0, width: "clamp(110px, 14vw, 250px)" }} />
       <Ramo nome="morametrica-pagina-inf-dir" cedo style={{ right: 0, bottom: 0, width: "clamp(110px, 14vw, 250px)" }} />
-      <RenaDourada style={{ right: "clamp(24px, 6vw, 120px)", top: 26, width: "clamp(90px, 9vw, 150px)", opacity: 0.75 }} />
     </div>
   );
 }
