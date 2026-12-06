@@ -253,9 +253,18 @@
   color: #e2cf6c;
 }
 .natal-rodape-linha {
-  width: 30px;
+  flex: 0 1 30px;
   height: 1px;
   background: #d9c56a;
+}
+
+@media (max-width: 420px) {
+  .natal-rodape-assinatura-texto {
+    display: grid;
+  }
+  .natal-rodape-assinatura-separador {
+    display: none;
+  }
 }
 
 /* ── Animações ───────────────────────────────────────────────────────────── */

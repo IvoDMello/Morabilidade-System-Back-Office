@@ -289,7 +289,11 @@ export function NatalRodape() {
           <p className="natal-rodape-frase">Que neste Natal, o melhor lugar do mundo seja o seu lar.</p>
           <p className="natal-rodape-assinatura">
             <span aria-hidden className="natal-rodape-linha" />
-            Boas festas! · Morabilidade
+            <span className="natal-rodape-assinatura-texto">
+              <span>Boas festas!</span>
+              <span aria-hidden className="natal-rodape-assinatura-separador"> · </span>
+              <span>Morabilidade</span>
+            </span>
             <span aria-hidden className="natal-rodape-linha" />
           </p>
         </div>
