@@ -347,7 +347,16 @@ function garland(seed) {
 
 function reindeer(opts = {}) {
   const c1 = opts.light || "#fff3d4", c2 = opts.dark || "#d9b76a", trail = opts.trail !== false, gid = "rd";
-  const shapes = [
+  const shapes = opts.gallop ? [
+    "M43 52C49 44 56 40 68 40C85 40 105 41 125 41C140 41 151 46 156 54C160 62 153 69 142 71C132 72 125 68 119 65C106 63 94 64 82 66C75 67 70 71 63 72C52 74 43 68 42 61Z",
+    "M55 58C48 53 45 45 40 38C37 34 34 31 29 32C24 33 19 37 14 39C11 40 12 44 16 45L26 45C31 45 33 49 35 55C37 62 42 67 49 67Z",
+    "M34 34Q39 27 45 27Q43 33 38 37Z",
+    "M56 64C53 70 48 75 43 79L37 86L32 87L33 83L39 76C43 72 47 68 49 63Z",
+    "M66 67C64 75 60 80 56 85L53 94L48 99L47 96L50 83C54 77 57 72 59 67Z",
+    "M144 66C148 72 154 75 161 76L175 79L180 82L176 84L159 82C149 81 140 77 135 70Z",
+    "M134 69C138 77 144 82 150 87L156 96L163 102L160 104L152 100L145 91C136 86 129 78 126 72Z",
+    "M153 50Q163 42 172.5 45Q167 50 156 55Z",
+  ] : [
     "M44 54C50 44 66 38.5 90 39C112 39.6 132 41 147 45C157 48 163 54 161 60.5C159 66.5 151 69.5 141 68.6C126 67.4 108 64.6 90 67.4C72 70.4 54 69.6 46 62Z",
     "M47 57C43 49 41 43 37 37C35 33 31 31 27 31.5L17 36C12.5 38 12.5 42 16.5 43.2L26.5 44.5C30.5 46.5 34 51 38 59Z",
     "M34 33L41 27.5L39.5 35Z",
@@ -382,38 +391,43 @@ function reindeer(opts = {}) {
   for (const i of [0, 7]) deer.push(h("path", { d: shapes[i], fill }));
   const head = (gallop ? [1, 2] : []).map((i) => h("path", { d: shapes[i], fill }));
   head.push(h("path", { d: antlers, fill: "none", stroke: fill, strokeWidth: 2.1, strokeLinecap: "round" }));
-  (gallop ? deer : head).push(h("path", { d: "M58 45C76 42 104 42 128 44", fill: "none", stroke: "#fffaf0", strokeWidth: 0.8, opacity: 0.55, strokeLinecap: "round" }));
+  (gallop ? deer : head).push(h("path", { d: gallop ? "M57 46C75 41 110 43 133 45" : "M58 45C76 42 104 42 128 44", fill: "none", stroke: "#fffaf0", strokeWidth: 0.8, opacity: 0.55, strokeLinecap: "round" }));
   [[59, 4.4, 4], [16.4, 6.4, 3.2], [42, 2.4, 2.8]].forEach((nn) => {
     const rv = r();
     head.push(spark(nn[0], nn[1], nn[2], `mbStar ${f1(3 + rv * 3)}s ease-in-out ${f1(-rv * 4)}s infinite`, "#fff8e4"));
   });
-  if (gallop) deer.push(h("g", { class: "rd-head" }, head));
-  else kids.push(...head);
+  if (!gallop) kids.push(...head);
   if (trail) {
     kids.push(h("defs", null, h("linearGradient", { id: "rd-trail", gradientUnits: "userSpaceOnUse", x1: 168, y1: 0, x2: 335, y2: 0 },
       h("stop", { offset: 0, stopColor: "#fff4cf", stopOpacity: 0.72 }),
       h("stop", { offset: 0.52, stopColor: "#f6d695", stopOpacity: 0.36 }),
       h("stop", { offset: 1, stopColor: "#f6d695", stopOpacity: 0 }),
     )));
-    kids.push(h("g", { class: "rd-ribbon", fill: "none", stroke: "url(#rd-trail)", strokeLinecap: "round" },
+    const wake = [h("g", { class: "rd-ribbon", fill: "none", stroke: "url(#rd-trail)", strokeLinecap: "round" },
       h("path", { d: "M169 47C196 50 213 68 242 66S294 37 334 60", strokeWidth: 4, opacity: 0.22 }),
       h("path", { d: "M169 47C196 50 213 68 242 66S294 37 334 60", strokeWidth: 0.9 }),
       h("path", { d: "M177 49C207 49 221 76 254 69S302 46 331 53", strokeWidth: 0.6, opacity: 0.63 }),
-    ));
+    )];
     for (let i = 0; i < 26; i++) {
       const star = i % 5 === 0;
       const duration = 1.35 + r() * 0.65;
       const delay = -(i / 26) * duration;
       const size = 0.7 + r() * 0.8;
-      kids.push(h("g", { class: "rd-dust", style: { animation: `rd-drift ${duration}s linear ${delay}s infinite` } },
+      wake.push(h("g", { class: "rd-dust", style: { animation: `rd-drift ${duration}s linear ${delay}s infinite` } },
         h("g", { transform: `translate(0 ${f1((r() - 0.5) * 13)})` },
           star ? spark(0, 0, size * 3.4, "mbStar .85s ease-in-out infinite", "#fff8e4")
             : h("circle", { r: size, fill: i % 2 ? "#fff3d0" : "#f3ce82" }),
         ),
       ));
     }
+    kids.push(h("g", { transform: "translate(-36 0)" }, wake));
   }
-  if (gallop) kids.push(h("g", { class: "rd-body" }, deer));
+  if (gallop) {
+    kids.push(h("g", { class: "rd-body" },
+      h("g", { transform: "translate(14.4 0) scale(.7 1)" }, deer),
+      h("g", { class: "rd-head" }, head),
+    ));
+  }
   return { kids, viewBox: trail ? "6 -4 336 112" : "6 -4 182 112" };
 }
 
@@ -458,7 +472,7 @@ const ESTILO =
   "</style>";
 
 const ESTILO_RENA = `<style>
-  .rd-body { transform-origin: 101px 54px; animation: rd-bound .72s ease-in-out infinite; }
+  .rd-body { transform-origin: 85px 54px; animation: rd-bound .72s ease-in-out infinite; }
   .rd-head { transform-origin: 42px 53px; animation: rd-nod .72s ease-in-out infinite; }
   .rd-ribbon { transform-origin: 169px 47px; animation: rd-ripple 1.44s ease-in-out infinite; }
   @keyframes rd-front {
