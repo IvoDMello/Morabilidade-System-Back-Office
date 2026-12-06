@@ -1,0 +1,163 @@
+{
+  "ramos": {
+    "cabecalho-esq": {
+      "w": 60,
+      "h": 64,
+      "x0": -15,
+      "y0": -14,
+      "x1": 48,
+      "y1": 47,
+      "brilho": true
+    },
+    "cabecalho-dir": {
+      "w": 60,
+      "h": 64,
+      "x0": 14,
+      "y0": -15,
+      "x1": 78,
+      "y1": 48,
+      "brilho": true
+    },
+    "hero-sup-esq": {
+      "w": 340,
+      "h": 270,
+      "x0": -98,
+      "y0": -98,
+      "x1": 218,
+      "y1": 233,
+      "brilho": true
+    },
+    "hero-sup-dir": {
+      "w": 340,
+      "h": 270,
+      "x0": 101,
+      "y0": -98,
+      "x1": 438,
+      "y1": 220,
+      "brilho": true
+    },
+    "hero-inf-esq": {
+      "w": 400,
+      "h": 300,
+      "x0": -112,
+      "y0": 84,
+      "x1": 257,
+      "y1": 412,
+      "brilho": true
+    },
+    "hero-inf-dir": {
+      "w": 400,
+      "h": 300,
+      "x0": 142,
+      "y0": 77,
+      "x1": 512,
+      "y1": 412,
+      "brilho": true
+    },
+    "destaques-titulo": {
+      "w": 120,
+      "h": 54,
+      "x0": -8,
+      "y0": -6,
+      "x1": 111,
+      "y1": 69,
+      "brilho": true
+    },
+    "morametrica-sup-esq": {
+      "w": 190,
+      "h": 190,
+      "x0": -38,
+      "y0": -38,
+      "x1": 136,
+      "y1": 160,
+      "brilho": true
+    },
+    "morametrica-inf-dir": {
+      "w": 190,
+      "h": 190,
+      "x0": 46,
+      "y0": 25,
+      "x1": 228,
+      "y1": 228,
+      "brilho": true
+    },
+    "regiao-inf-esq": {
+      "w": 220,
+      "h": 200,
+      "x0": -70,
+      "y0": 52,
+      "x1": 150,
+      "y1": 270,
+      "brilho": true
+    },
+    "regiao-sup-dir": {
+      "w": 220,
+      "h": 200,
+      "x0": 44,
+      "y0": -74,
+      "x1": 290,
+      "y1": 166,
+      "brilho": true
+    },
+    "por-que-laco": {
+      "w": 140,
+      "h": 140,
+      "x0": -13,
+      "y0": -11,
+      "x1": 105,
+      "y1": 112,
+      "brilho": true
+    },
+    "por-que-estrela": {
+      "w": 46,
+      "h": 22,
+      "x0": -10,
+      "y0": -12,
+      "x1": 53,
+      "y1": 32,
+      "brilho": true
+    },
+    "imoveis-inf-esq": {
+      "w": 300,
+      "h": 250,
+      "x0": -86,
+      "y0": 45,
+      "x1": 222,
+      "y1": 336,
+      "brilho": true
+    },
+    "imoveis-inf-dir": {
+      "w": 300,
+      "h": 250,
+      "x0": 126,
+      "y0": 76,
+      "x1": 386,
+      "y1": 336,
+      "brilho": true
+    },
+    "morametrica-pagina-inf-esq": {
+      "w": 250,
+      "h": 240,
+      "x0": -78,
+      "y0": 77,
+      "x1": 180,
+      "y1": 318,
+      "brilho": true
+    },
+    "morametrica-pagina-inf-dir": {
+      "w": 250,
+      "h": 240,
+      "x0": 92,
+      "y0": 66,
+      "x1": 328,
+      "y1": 318,
+      "brilho": true
+    }
+  },
+  "gorro": [
+    -6,
+    -2,
+    76,
+    58
+  ]
+}

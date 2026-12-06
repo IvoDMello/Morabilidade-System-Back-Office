@@ -6,6 +6,7 @@ import { ListagemContent } from "@/components/imoveis/ListagemContent";
 import { SearchTracker } from "@/components/analytics/SearchTracker";
 import { getImoveisDisponiveis, getBairros } from "@/lib/api";
 import type { FiltrosParams } from "@/types";
+import { NatalImoveisHero } from "@/natal/secoes";
 
 const PAGE_SIZE = 12;
 
@@ -45,12 +46,14 @@ export default async function ImoveisPage({ searchParams }: Props) {
       {/* Header */}
       <div
         style={{
+          position: "relative",
           backgroundColor: "#585a4f",
           padding: "clamp(24px,4vw,60px) clamp(24px,5vw,64px) clamp(28px,4vw,56px)",
           textAlign: "center",
         }}
       >
-        <div style={{ maxWidth: 1000, margin: "0 auto" }}>
+        <NatalImoveisHero />
+        <div style={{ position: "relative", maxWidth: 1000, margin: "0 auto" }}>
           <p
             className="flex items-center justify-center"
             style={{

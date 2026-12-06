@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Instagram } from "lucide-react";
+import { NatalGorroRodape, NatalRodape } from "@/natal/secoes";
 
 export function Footer() {
   const anosDeMarket = 15;
@@ -8,8 +9,9 @@ export function Footer() {
   return (
     <footer
       style={{ backgroundColor: "#585a4f", colorScheme: "light" }}
-      className="text-white"
+      className="relative text-white"
     >
+      <NatalRodape />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-8">
         <div className="grid grid-cols-1 md:grid-cols-[1fr_minmax(360px,1.4fr)_1fr] gap-10 md:gap-16 mb-12 md:items-center">
 
@@ -40,14 +42,17 @@ export function Footer() {
 
           {/* Marca, centro */}
           <div className="flex flex-col items-center text-center order-1 md:order-2">
-            <Image
-              src="/logo.jpeg"
-              alt="Morabilidade"
-              width={360}
-              height={100}
-              className="object-contain mb-5"
-              style={{ height: "auto", width: "clamp(200px, 26vw, 320px)" }}
-            />
+            <div className="relative mb-5">
+              <Image
+                src="/logo.jpeg"
+                alt="Morabilidade"
+                width={360}
+                height={100}
+                className="object-contain"
+                style={{ height: "auto", width: "clamp(200px, 26vw, 320px)" }}
+              />
+              <NatalGorroRodape />
+            </div>
             <p className="text-white/75 text-sm leading-relaxed max-w-xs mb-6">
               Simples, eficiente e humanizada. Conectando pessoas ao imóvel certo
               há mais de uma década na Zona Sul do Rio de Janeiro.

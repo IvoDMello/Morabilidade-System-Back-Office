@@ -8,6 +8,19 @@ import { TestimonialCarousel } from "@/components/home/TestimonialCarousel";
 import { HeroSearch } from "@/components/home/HeroSearch";
 import { ChamadaMoraMetrica } from "@/components/home/ChamadaMoraMetrica";
 import { getImoveisDestaques, getImoveisDisponiveis } from "@/lib/api";
+import {
+  NatalBrilhoRotulo,
+  NatalDepoimentos,
+  NatalDestaques,
+  NatalDestaquesTitulo,
+  NatalGorroHero,
+  NatalHero,
+  NatalHeroFrase,
+  NatalHeroSelo,
+  NatalPorQueEstrela,
+  NatalPorQueLaco,
+  NatalRegiao,
+} from "@/natal/secoes";
 
 const pilares = [
   {
@@ -104,6 +117,7 @@ export default async function HomePage() {
               "linear-gradient(180deg, rgba(20,22,18,0.20) 0%, rgba(20,22,18,0) 22%, rgba(20,22,18,0) 78%, rgba(20,22,18,0.22) 100%)",
           }}
         />
+        <NatalHero />
 
         <div
           className="relative z-10 text-center w-full"
@@ -111,22 +125,26 @@ export default async function HomePage() {
         >
           {/* Logo grande (mobile only) */}
           <div className="md:hidden flex justify-center mb-6">
-            <Image
-              src="/Logo_fundoTransparente.png"
-              alt="Morabilidade"
-              width={440}
-              height={128}
-              style={{
-                height: "clamp(96px, 28vw, 160px)",
-                width: "auto",
-                objectFit: "contain",
-                filter:
-                  "drop-shadow(0 2px 8px rgba(0,0,0,0.55)) drop-shadow(0 0 24px rgba(0,0,0,0.4))",
-              }}
-              priority
-            />
+            <div className="relative">
+              <Image
+                src="/Logo_fundoTransparente.png"
+                alt="Morabilidade"
+                width={440}
+                height={128}
+                style={{
+                  height: "clamp(96px, 28vw, 160px)",
+                  width: "auto",
+                  objectFit: "contain",
+                  filter:
+                    "drop-shadow(0 2px 8px rgba(0,0,0,0.55)) drop-shadow(0 0 24px rgba(0,0,0,0.4))",
+                }}
+                priority
+              />
+              <NatalGorroHero />
+            </div>
           </div>
 
+          <NatalHeroSelo />
           {/* data-nav-limite: referência que a Navbar usa pra decidir quando
               sair do transparente (ver FOLGA_TEXTO em Navbar.tsx). */}
           <h1
@@ -145,12 +163,14 @@ export default async function HomePage() {
           </h1>
 
           <HeroSearch />
+          <NatalHeroFrase />
         </div>
       </section>
 
       {/* ── Destaques ── */}
-      <section style={{ backgroundColor: "#fcfcfc", padding: "clamp(48px,6vw,72px) 0" }}>
-        <div style={{ maxWidth: 1176, margin: "0 auto", padding: "0 clamp(20px,5vw,48px)" }}>
+      <section style={{ position: "relative", backgroundColor: "#fcfcfc", padding: "clamp(48px,6vw,72px) 0" }}>
+        <NatalDestaques />
+        <div style={{ position: "relative", maxWidth: 1176, margin: "0 auto", padding: "0 clamp(20px,5vw,48px)" }}>
           <div
             className="flex items-end justify-between flex-wrap gap-4 mb-8"
           >
@@ -176,6 +196,7 @@ export default async function HomePage() {
                 }}
               >
                 {usandoDestaquesAdmin ? "Nossos destaques" : "Imóveis disponíveis"}
+                <NatalDestaquesTitulo />
               </h2>
             </div>
             <Link
@@ -201,7 +222,7 @@ export default async function HomePage() {
         </div>
 
         {destaques.length > 0 && (
-          <div className="text-center" style={{ marginTop: 40 }}>
+          <div className="text-center" style={{ position: "relative", marginTop: 40 }}>
             <Link
               href="/imoveis"
               className="inline-flex items-center gap-2 font-semibold hover:opacity-90 transition-opacity"
@@ -221,7 +242,9 @@ export default async function HomePage() {
       </section>
 
       {/* ── MoraMétrica (atalho com a busca) ── */}
-      <section style={{ backgroundColor: "#fcfcfc", paddingBottom: "clamp(48px,6vw,72px)" }}>
+      {/* overflow-x: clip segura os ramos de Natal que saem pelos cantos do
+          cartão sem cortar na vertical a lista de sugestões da busca. */}
+      <section style={{ backgroundColor: "#fcfcfc", paddingBottom: "clamp(48px,6vw,72px)", overflowX: "clip" }}>
         <div style={{ maxWidth: 1176, margin: "0 auto", padding: "0 clamp(20px,5vw,48px)" }}>
           <ChamadaMoraMetrica />
         </div>
@@ -273,6 +296,7 @@ export default async function HomePage() {
           className="absolute bottom-0 inset-x-0 h-px opacity-40"
           style={{ background: "linear-gradient(90deg, transparent, #d8cb6a 50%, transparent)" }}
         />
+        <NatalRegiao />
 
         <div className="relative z-10 text-center px-5 py-7">
           <div
@@ -423,6 +447,7 @@ export default async function HomePage() {
                   </div>
                 </div>
               </div>
+              <NatalPorQueLaco />
             </div>
 
             {/* RIGHT, coluna de conteúdo */}
@@ -445,6 +470,7 @@ export default async function HomePage() {
                 }}
               >
                 Por que a Morabilidade
+                <NatalPorQueEstrela />
               </p>
               <h2
                 className="font-serif"
@@ -611,8 +637,9 @@ export default async function HomePage() {
       </section>
 
       {/* ── Depoimentos ── */}
-      <section style={{ backgroundColor: "#fcfcfc", padding: "clamp(56px,7vw,88px) clamp(20px,5vw,48px)" }}>
-        <div style={{ maxWidth: 800, margin: "0 auto", textAlign: "center" }}>
+      <section style={{ position: "relative", backgroundColor: "#fcfcfc", padding: "clamp(56px,7vw,88px) clamp(20px,5vw,48px)" }}>
+        <NatalDepoimentos />
+        <div style={{ position: "relative", maxWidth: 800, margin: "0 auto", textAlign: "center" }}>
           <p
             style={{
               fontSize: 11,
@@ -623,7 +650,9 @@ export default async function HomePage() {
               marginBottom: 12,
             }}
           >
+            <NatalBrilhoRotulo />
             Depoimentos
+            <NatalBrilhoRotulo />
           </p>
           <h2
             className="font-serif"

@@ -26,6 +26,7 @@ import {
   type ParametrosBusca,
 } from "@/lib/morametrica";
 import { SITE_URL } from "@/lib/site-url";
+import { NatalMoraMetricaHero } from "@/natal/secoes";
 
 interface Props {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -115,8 +116,9 @@ export default async function MoraMetricaPage({ searchParams }: Props) {
       )}
       <Navbar marcaMobile />
       <ProvedorNavegacao>
-        <div className="bg-[#585a4f]">
-          <div className="max-w-5xl mx-auto px-4 sm:px-8 pt-8 pb-10 sm:pt-14 sm:pb-16 text-center">
+        <div className="relative bg-[#585a4f]">
+          <NatalMoraMetricaHero />
+          <div className="relative max-w-5xl mx-auto px-4 sm:px-8 pt-8 pb-10 sm:pt-14 sm:pb-16 text-center">
             <p className="text-[11px] sm:text-xs font-bold tracking-[0.28em] uppercase text-[#d8cb6a]">
               Vendas registradas no Rio
             </p>

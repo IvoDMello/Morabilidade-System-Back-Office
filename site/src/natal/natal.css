@@ -1,0 +1,303 @@
+/* ── Tema de Natal ────────────────────────────────────────────────────────
+   Estilos das peças de src/natal/. Saem junto com a pasta (ver LEIA-ME.md).
+   Sem Tailwind de propósito: o Tailwind não lê esta pasta.
+   ──────────────────────────────────────────────────────────────────────── */
+
+/* Área que recorta os próprios enfeites, sem mexer no overflow da seção. */
+.natal-camada {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.natal-peca {
+  position: absolute;
+  pointer-events: none;
+}
+/* O preflight do Tailwind põe max-width: 100% em <img>; aqui a imagem passa
+   da caixa de propósito (galhos e halo saem pelo canto). */
+.natal-peca > img {
+  position: absolute;
+  max-width: none;
+}
+.natal-em-linha {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Mesmo corte do md: do Tailwind */
+@media (max-width: 767.98px) {
+  .natal-so-desktop {
+    display: none !important;
+  }
+}
+@media (min-width: 768px) {
+  .natal-so-celular {
+    display: none !important;
+  }
+}
+
+/* ── Luzes ───────────────────────────────────────────────────────────────── */
+.natal-luzes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 26px;
+  pointer-events: none;
+}
+.natal-luzes > svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  overflow: visible;
+}
+.natal-lampada {
+  position: absolute;
+  margin-left: -2.5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.natal-lampada::before {
+  content: "";
+  width: 3px;
+  height: 2.5px;
+  background: #9c8a55;
+  border-radius: 1px;
+}
+.natal-lampada::after {
+  content: "";
+  width: 5px;
+  height: 8px;
+  border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
+  background: radial-gradient(circle at 40% 35%, #fffbef, #ffd98c 55%, #e3a849);
+  box-shadow:
+    0 0 6px 2px rgba(255, 205, 120, 0.55),
+    0 0 16px 5px rgba(255, 190, 90, 0.22);
+  animation: natal-pisca var(--d, 4s) ease-in-out var(--a, 0s) infinite;
+}
+
+/* ── Partículas, brilhos, pendentes ──────────────────────────────────────── */
+.natal-particula {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff3d2;
+  opacity: 0;
+  animation: natal-sobe 12s ease-in-out infinite;
+}
+
+.natal-brilho {
+  display: block;
+  overflow: visible;
+}
+.natal-pisca-estrela {
+  animation: natal-estrela 5s ease-in-out infinite;
+}
+
+.natal-pendentes {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.natal-pendente {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: top center;
+  animation: natal-balanco 7s ease-in-out infinite;
+}
+.natal-pendente > img {
+  display: block;
+  max-width: none;
+}
+.natal-fio {
+  width: 1px;
+  background: linear-gradient(rgba(217, 194, 122, 0), #d9c27a 30%, #b99a4a);
+}
+
+/* ── Renas ───────────────────────────────────────────────────────────────── */
+.natal-rena-pista {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 150px;
+  pointer-events: none;
+}
+.natal-rena-hero {
+  top: 96px;
+}
+@media (min-width: 768px) {
+  .natal-rena-hero {
+    top: 128px;
+  }
+}
+.natal-rena-corre {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: clamp(170px, 19vw, 330px);
+  animation: natal-corrida 24s linear -4s infinite;
+  will-change: transform;
+}
+.natal-rena-galope {
+  display: block;
+}
+.natal-rena-parada {
+  position: absolute;
+  pointer-events: none;
+}
+.natal-rena {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  filter: drop-shadow(0 0 5px rgba(255, 220, 150, 0.55)) drop-shadow(0 0 14px rgba(255, 205, 120, 0.25));
+}
+
+/* ── Textos ──────────────────────────────────────────────────────────────── */
+.natal-selo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.natal-selo-linha {
+  width: clamp(22px, 4vw, 54px);
+  height: 1px;
+  background: linear-gradient(90deg, rgba(232, 213, 163, 0), #e8d5a3);
+}
+.natal-selo-linha-dir {
+  background: linear-gradient(90deg, #e8d5a3, rgba(232, 213, 163, 0));
+}
+.natal-selo-texto {
+  font-size: clamp(11px, 1vw, 13px);
+  font-weight: 600;
+  letter-spacing: 0.42em;
+  /* compensa o espaçamento que sobra depois da última letra */
+  padding-left: 0.42em;
+  text-transform: uppercase;
+  color: #f3e3b3;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+}
+
+.natal-frase-hero {
+  margin: 22px 0 0;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-style: italic;
+  font-size: clamp(16px, 1.35vw, 20px);
+  color: #fbf4df;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.5);
+  text-wrap: pretty;
+}
+
+/* ── Rodapé ──────────────────────────────────────────────────────────────── */
+.natal-guirlanda {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -34px;
+  height: 150px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.natal-guirlanda > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: top center;
+}
+.natal-rodape-topo {
+  position: relative;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 110px 24px 0;
+}
+@media (min-width: 768px) {
+  .natal-rodape-topo {
+    padding-top: 130px;
+  }
+}
+.natal-rodape-mensagem {
+  text-align: center;
+  padding: 12px 0 56px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.natal-rodape-frase {
+  margin: 0 auto;
+  max-width: 640px;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-style: italic;
+  font-size: clamp(24px, 2.5vw, 32px);
+  line-height: 1.35;
+  color: #fff;
+  text-wrap: balance;
+}
+.natal-rodape-assinatura {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e2cf6c;
+}
+.natal-rodape-linha {
+  width: 30px;
+  height: 1px;
+  background: #d9c56a;
+}
+
+/* ── Animações ───────────────────────────────────────────────────────────── */
+@keyframes natal-pisca {
+  0%, 100% { opacity: 0.42; }
+  50% { opacity: 1; }
+}
+@keyframes natal-estrela {
+  0%, 100% { opacity: 0.55; transform: scale(0.86); }
+  50% { opacity: 1; transform: scale(1); }
+}
+@keyframes natal-balanco {
+  0%, 100% { transform: rotate(-2.2deg); }
+  50% { transform: rotate(2.2deg); }
+}
+@keyframes natal-sobe {
+  0% { transform: translateY(0); opacity: 0; }
+  25% { opacity: 0.85; }
+  75% { opacity: 0.6; }
+  100% { transform: translateY(-70px); opacity: 0; }
+}
+@keyframes natal-corrida {
+  0% { transform: translate(0, 26px); }
+  30% { transform: translate(calc(-50vw - 50%), -6px); }
+  60%, 100% { transform: translate(calc(-100vw - 110%), 14px); }
+}
+
+/* Quem pede menos movimento vê tudo parado (a rena fica à direita, sem correr). */
+@media (prefers-reduced-motion: reduce) {
+  .natal-lampada::after,
+  .natal-particula,
+  .natal-pisca-estrela,
+  .natal-pendente {
+    animation: none;
+  }
+  .natal-particula {
+    opacity: 0.7;
+  }
+  .natal-rena-corre {
+    animation: none;
+    left: auto;
+    right: 9vw;
+    width: clamp(150px, 19vw, 330px);
+  }
+}

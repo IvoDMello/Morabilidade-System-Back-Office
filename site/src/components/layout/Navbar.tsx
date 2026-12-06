@@ -5,6 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Instagram, ArrowRight } from "lucide-react";
+import { useNatal } from "@/natal/contexto";
+import { GorroLogo, NatalCabecalho, NatalFaixaCelular } from "@/natal/pecas";
 
 const links = [
   { href: "/", label: "Início" },
@@ -53,6 +55,7 @@ export function Navbar({ marcaMobile = false, transparente = false }: NavbarProp
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const pathname = usePathname();
+  const natal = useNatal();
 
   function isActive(href: string) {
     return href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -136,14 +139,15 @@ export function Navbar({ marcaMobile = false, transparente = false }: NavbarProp
             : undefined,
         }}
       >
+        {natal && <NatalCabecalho />}
         <div
-          className="flex items-center justify-between h-full"
+          className="relative flex items-center justify-between h-full"
           style={{ padding: "0 clamp(20px, 5vw, 48px)" }}
         >
           {/* Logo — usa o PNG recortado justo (`logo-marca`), e não o
               `Logo_fundoTransparente`: aquele tem ~59% de margem transparente
               na altura, o que encolhia a marca pra 41% do tamanho pedido. */}
-          <Link href="/" className="flex-shrink-0 flex items-center">
+          <Link href="/" className="relative flex-shrink-0 flex items-center">
             <Image
               src="/logo-marca.png"
               alt="Morabilidade"
@@ -159,6 +163,7 @@ export function Navbar({ marcaMobile = false, transparente = false }: NavbarProp
               }}
               priority
             />
+            {natal && <GorroLogo logo="marca" cedo />}
           </Link>
 
           {/* Desktop nav */}
@@ -244,7 +249,7 @@ export function Navbar({ marcaMobile = false, transparente = false }: NavbarProp
             padding: `0 ${FAIXA_MOBILE_PADDING}px`,
           }}
         >
-          <Link href="/" className="flex items-center" aria-label="Morabilidade — início">
+          <Link href="/" className="relative flex items-center" aria-label="Morabilidade — início">
             <Image
               src="/logo-marca.png"
               alt="Morabilidade"
@@ -253,9 +258,11 @@ export function Navbar({ marcaMobile = false, transparente = false }: NavbarProp
               style={{ width: 88, height: "auto", objectFit: "contain" }}
               priority
             />
+            {natal && <GorroLogo logo="marca" cedo />}
           </Link>
           {/* Espaço reservado pro botão fixo do hambúrguer */}
           <span style={{ width: BURGER, height: BURGER }} aria-hidden />
+          {natal && <NatalFaixaCelular />}
         </div>
       )}
 
