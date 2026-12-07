@@ -304,15 +304,30 @@ const CAIXA_DA_LOGO = {
 } as const;
 
 /**
+ * Onde o gorro fica, em unidades de 1/240 da largura do desenho da logo
+ * (medido nos pixels): o prédio mais alto vai de 102,6 a 139,9 na horizontal
+ * e o telhado dele de 0,1 a 4,8 na vertical.
+ *
+ * A aba é centrada no telhado. Na escala 0,96 ela mede 44,2 e passa 3,3 de
+ * cada lado do prédio: as pontas da aba são arredondadas, e com menos folga
+ * os cantos do telhado aparecem (no protótipo, escala 0,86, o direito aparecia).
+ */
+const GORRO = { escala: 0.96, centroAbaX: 121.2, centroAbaY: 2.8 };
+/** Largura ÷ altura do desenho, igual nas três logos. */
+const PROPORCAO_LOGO = 2.093;
+
+/**
  * Gorro de Papai Noel no prédio mais alto da logo. Vai dentro de um elemento
  * `position: relative` do tamanho exato da imagem da logo.
- *
- * Posição copiada do protótipo, que desenha o gorro com
- * `translate(98 -31) scale(.86)` sobre a logo em 240×118.
  */
 export function GorroLogo({ logo, cedo = false }: { logo: keyof typeof CAIXA_DA_LOGO; cedo?: boolean }) {
   const c = CAIXA_DA_LOGO[logo];
-  const [vx, vy, vw] = medidas.gorro;
+  const [vx, vy, vw] = medidas.gorro.viewBox;
+  const [ax, ay] = medidas.gorro.centroAba;
+  const s = GORRO.escala;
+  const alturaLogo = 240 / PROPORCAO_LOGO;
+  const x = GORRO.centroAbaX - s * (ax - vx);
+  const y = GORRO.centroAbaY - s * (ay - vy);
   return (
     <span
       aria-hidden
@@ -325,9 +340,9 @@ export function GorroLogo({ logo, cedo = false }: { logo: keyof typeof CAIXA_DA_
         decoding="async"
         {...(cedo ? ({ fetchPriority: "low" } as const) : ({ loading: "lazy" } as const))}
         style={{
-          left: pct(((98 + 0.86 * vx) / 240) * 100),
-          top: pct(((-31 + 0.86 * vy) / 118) * 100),
-          width: pct(((0.86 * vw) / 240) * 100),
+          left: pct((x / 240) * 100),
+          top: pct((y / alturaLogo) * 100),
+          width: pct(((s * vw) / 240) * 100),
           height: "auto",
         }}
       />

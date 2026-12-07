@@ -431,12 +431,11 @@ function reindeer(opts = {}) {
   return { kids, viewBox: trail ? "6 -4 336 112" : "6 -4 182 112" };
 }
 
-// ── Gorro de Papai Noel (cópia do protótipo, girado aqui dentro) ────────────
-// No protótipo o gorro é `translate(98 -31) rotate(-5 25 40) scale(.86)` sobre
-// uma logo de 240×118. O giro acontece depois da escala, então em coordenadas
-// do gorro o centro do giro é (25/.86, 40/.86). O posicionamento sobre a logo
-// fica em GorroLogo.tsx.
+// ── Gorro de Papai Noel (desenho do protótipo, girado aqui dentro) ──────────
+// Gira 5° em torno do centro da aba, que é o ponto que GorroLogo (pecas.tsx)
+// põe em cima do telhado do prédio mais alto da logo.
 const GORRO_VIEWBOX = [-6, -2, 76, 58];
+const GORRO_CENTRO_ABA = [25, 39.25]; // a aba é o <rect> de 46 × 11,5 em (2, 33,5)
 function gorro() {
   return [
     h(
@@ -447,7 +446,7 @@ function gorro() {
       h("radialGradient", { id: "pom", cx: "38%", cy: "32%", r: "70%" }, h("stop", { offset: 0, stopColor: "#ffffff" }), h("stop", { offset: 0.7, stopColor: "#f1e9d8" }), h("stop", { offset: 1, stopColor: "#cdbfa2" })),
       h("filter", { id: "sh", x: "-30%", y: "-30%", width: "160%", height: "170%" }, h("feDropShadow", { dx: 0, dy: 2, stdDeviation: 1.6, floodColor: "#000", floodOpacity: 0.45 })),
     ),
-    `<g transform="rotate(-5 ${f1(25 / 0.86)} ${f1(40 / 0.86)})" filter="url(#sh)">` +
+    `<g transform="rotate(-5 ${GORRO_CENTRO_ABA.join(" ")})" filter="url(#sh)">` +
       `<path d="M6 38C8 24 18 10 34 7C45 5 54 10 57 21C52 17 46 16 42 19C37 23 38 31 42 38Z" fill="url(#vel)"/>` +
       `<path d="M42 19C38 23 38 31 42 38L35 38C33 30 35 22 42 19Z" fill="#3e0a13" opacity=".5"/>` +
       `<path d="M19 35C23 25 29 17 37 12" fill="none" stroke="#3e0a13" stroke-width="1.4" stroke-linecap="round" opacity=".3"/>` +
@@ -522,7 +521,7 @@ function grava(nome, viewBox, filhos, animado) {
 }
 
 mkdirSync(PASTA_SVG, { recursive: true });
-const medidas = { ramos: {}, gorro: GORRO_VIEWBOX };
+const medidas = { ramos: {}, gorro: { viewBox: GORRO_VIEWBOX, centroAba: GORRO_CENTRO_ABA } };
 
 // Ramos de pinheiro: [nome, parâmetros do protótipo] (intensidade "Completa").
 const RAMOS = [
