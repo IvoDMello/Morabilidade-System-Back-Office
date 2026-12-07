@@ -140,7 +140,8 @@
   top: 0;
   left: 100%;
   width: clamp(170px, 19vw, 330px);
-  animation: natal-corrida 24s linear -4s infinite;
+  /* Sem atraso: a corrida começa com a rena fora da tela, à direita. */
+  animation: natal-corrida 24s linear infinite;
   will-change: transform;
 }
 .natal-rena-galope {
