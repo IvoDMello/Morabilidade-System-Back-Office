@@ -804,7 +804,11 @@ setLoading(true);
               type="button"
               role="switch"
               aria-checked={filtros.sem_foto}
-              onClick={() => setFiltros((f) => ({ ...f, sem_foto: !f.sem_foto }))}
+              onClick={() => {
+                // Sobram poucos imóveis: continuar na página 3 mostraria vazio.
+                setPage(1);
+                setFiltros((f) => ({ ...f, sem_foto: !f.sem_foto }));
+              }}
               className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white border border-[#e8e5da] hover:border-[#d5d0c0] transition text-left"
             >
               <span className="text-sm text-[#4a473d]">Apenas imóveis sem foto</span>

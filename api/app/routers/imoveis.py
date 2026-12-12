@@ -202,6 +202,22 @@ def _aplicar_filtros(query, *, tipo_negocio, disponibilidade, cidade, bairro,
     return query
 
 
+def _somente_sem_foto(query):
+    """Deixa na query só os imóveis sem nenhuma foto.
+
+    Quem decide é o banco (anti-join do PostgREST), não uma lista de ids montada
+    aqui: o Supabase corta cada resposta em 1000 linhas, então ler
+    `imovel_fotos` inteira fazia todo imóvel cuja foto caísse depois da milésima
+    passar por "sem foto".
+
+    O `select` da query precisa embutir `imovel_fotos`; quando as fotos não
+    interessam no resultado, `imovel_fotos()` embute sem trazer coluna nenhuma.
+
+    Locação fica de fora, igual ao card "sem foto" do Painel (migration 032).
+    """
+    return query.neq("tipo_negocio", "locacao").is_("imovel_fotos", "null")
+
+
 def _criterio_de_ordenacao(criterio, campo_preco):
     """Colunas de um critério, na forma `(coluna, kwargs do .order())`.
 
@@ -654,40 +670,16 @@ def exportar_imoveis_csv(
         descricao=descricao,
     )
 
-    ids_sem_foto: Optional[List[str]] = None
-    if sem_foto:
-        # Locação não conta no filtro "sem foto", ver /stats em main.py.
-        todos_resp = (
-            supabase_admin.table("imoveis")
-            .select("id")
-            .neq("tipo_negocio", "locacao")
-            .execute()
-        )
-        com_foto_resp = supabase_admin.table("imovel_fotos").select("imovel_id").execute()
-        ids_total = {row["id"] for row in (todos_resp.data or [])}
-        ids_com_foto = {row["imovel_id"] for row in (com_foto_resp.data or [])}
-        ids_sem_foto = list(ids_total - ids_com_foto)
-        if not ids_sem_foto:
-            buffer = io.StringIO()
-            buffer.write("﻿")
-            writer = csv.DictWriter(buffer, fieldnames=_CAMPOS_EXPORT, extrasaction="ignore", delimiter=";")
-            writer.writeheader()
-            return Response(
-                content=buffer.getvalue(),
-                media_type="text/csv; charset=utf-8",
-                headers={
-                    "Content-Disposition": f'attachment; filename="imoveis-{date.today().isoformat()}.csv"',
-                    "Access-Control-Expose-Headers": "Content-Disposition",
-                },
-            )
-
     todos = []
     offset = 0
     page_size = 1000
     while True:
-        q = _aplicar_filtros(supabase_admin.table("imoveis").select("*"), **filtros)
-        if ids_sem_foto is not None:
-            q = q.in_("id", ids_sem_foto)
+        q = _aplicar_filtros(
+            supabase_admin.table("imoveis").select("*, imovel_fotos()" if sem_foto else "*"),
+            **filtros,
+        )
+        if sem_foto:
+            q = _somente_sem_foto(q)
         result = (
             _aplicar_ordenacao(q, ordenar, tipo_negocio)
             .range(offset, offset + page_size - 1)
@@ -763,29 +755,14 @@ def listar_imoveis(
         descricao=descricao,
     )
 
-    ids_sem_foto: Optional[List[str]] = None
-    if sem_foto:
-        # Locação não conta no filtro "sem foto", ver /stats em main.py.
-        todos_resp = (
-            supabase_admin.table("imoveis")
-            .select("id")
-            .neq("tipo_negocio", "locacao")
-            .execute()
-        )
-        com_foto_resp = supabase_admin.table("imovel_fotos").select("imovel_id").execute()
-        ids_total = {row["id"] for row in (todos_resp.data or [])}
-        ids_com_foto = {row["imovel_id"] for row in (com_foto_resp.data or [])}
-        ids_sem_foto = list(ids_total - ids_com_foto)
-        if not ids_sem_foto:
-            http_response.headers["X-Total-Count"] = "0"
-            http_response.headers["Access-Control-Expose-Headers"] = "X-Total-Count"
-            return []
-
     count_q = _aplicar_filtros(
-        supabase_admin.table("imoveis").select("id", count="exact"), **filtros
+        supabase_admin.table("imoveis").select(
+            "id, imovel_fotos()" if sem_foto else "id", count="exact"
+        ),
+        **filtros,
     )
-    if ids_sem_foto is not None:
-        count_q = count_q.in_("id", ids_sem_foto)
+    if sem_foto:
+        count_q = _somente_sem_foto(count_q)
     total = count_q.execute().count or 0
     http_response.headers["X-Total-Count"] = str(total)
     http_response.headers["Access-Control-Expose-Headers"] = "X-Total-Count"
@@ -794,8 +771,8 @@ def listar_imoveis(
     data_q = _aplicar_filtros(
         supabase_admin.table("imoveis").select(_LIST_FIELDS_PAINEL), **filtros
     )
-    if ids_sem_foto is not None:
-        data_q = data_q.in_("id", ids_sem_foto)
+    if sem_foto:
+        data_q = _somente_sem_foto(data_q)
     result = (
         _aplicar_ordenacao(data_q, ordenar, tipo_negocio)
         .range(offset, offset + page_size - 1)

@@ -136,11 +136,31 @@ def test_csv_safe_valores_normais_e_nulos():
 
 # ── Filtro sem_foto ───────────────────────────────────────────────────────────
 
+def _selects(db):
+    return [c.args[0] for c in db.select.call_args_list]
+
+
+def test_listar_sem_foto_filtra_no_banco(client):
+    """O banco decide quem não tem foto, na contagem e na lista. Ler a tabela
+    `imovel_fotos` para montar a lista de ids aqui esbarra no teto de 1000
+    linhas do Supabase, e imóvel com foto voltava como "sem foto"."""
+    count_res = MagicMock(count=1, data=[])
+    data_res = MagicMock(data=[{**IMOVEL_DB, "id": "b", "imovel_fotos": []}])
+    db = make_db_mock(count_res, data_res)
+    with patch("app.routers.imoveis.supabase_admin", db):
+        res = client.get("/imoveis/", params={"sem_foto": "true"})
+    assert res.status_code == 200
+    assert res.headers["x-total-count"] == "1"
+    assert [i["id"] for i in res.json()] == ["b"]
+    assert [c.args[0] for c in db.table.call_args_list] == ["imoveis", "imoveis"]
+    assert db.is_.call_args_list == [call("imovel_fotos", "null")] * 2
+    assert db.neq.call_args_list == [call("tipo_negocio", "locacao")] * 2
+    # Sem as fotos embutidas no select, o PostgREST recusa o filtro acima.
+    assert all("imovel_fotos(" in s for s in _selects(db))
+
+
 def test_listar_sem_foto_todos_tem_foto_retorna_vazio(client):
-    """Quando todo imóvel (não-locação) tem foto, a lista sem_foto fica vazia."""
-    todos = MagicMock(data=[{"id": "a"}, {"id": "b"}])
-    com_foto = MagicMock(data=[{"imovel_id": "a"}, {"imovel_id": "b"}])
-    db = make_db_mock(todos, com_foto)
+    db = make_db_mock(MagicMock(count=0, data=[]), MagicMock(data=[]))
     with patch("app.routers.imoveis.supabase_admin", db):
         res = client.get("/imoveis/", params={"sem_foto": "true"})
     assert res.status_code == 200
@@ -148,25 +168,29 @@ def test_listar_sem_foto_todos_tem_foto_retorna_vazio(client):
     assert res.headers["x-total-count"] == "0"
 
 
-def test_listar_sem_foto_filtra_ids(client):
-    """Imóvel 'b' não tem foto → entra no filtro in_('id', [...])."""
-    todos = MagicMock(data=[{"id": "a"}, {"id": "b"}])
-    com_foto = MagicMock(data=[{"imovel_id": "a"}])
-    count_res = MagicMock(count=1, data=[])
-    data_res = MagicMock(count=1, data=[{**IMOVEL_DB, "id": "b"}])
-    db = make_db_mock(todos, com_foto, count_res, data_res)
+def test_listar_sem_o_filtro_nao_restringe_por_foto(client):
+    db = make_db_mock(MagicMock(count=1, data=[]), MagicMock(data=[{**IMOVEL_DB}]))
     with patch("app.routers.imoveis.supabase_admin", db):
-        res = client.get("/imoveis/", params={"sem_foto": "true"})
+        res = client.get("/imoveis/")
     assert res.status_code == 200
-    assert res.headers["x-total-count"] == "1"
-    in_calls = [c.args for c in db.in_.call_args_list if c.args]
-    assert any(c[0] == "id" and "b" in c[1] for c in in_calls)
+    db.is_.assert_not_called()
+    db.neq.assert_not_called()
+
+
+def test_exportar_sem_foto_filtra_no_banco(client):
+    db = make_db_mock(MagicMock(data=[{**IMOVEL_DB, "codigo": "MB-00075"}]))
+    with patch("app.routers.imoveis.supabase_admin", db):
+        res = client.get("/imoveis/exportar", params={"sem_foto": "true"})
+    assert res.status_code == 200
+    linhas = res.content.decode("utf-8-sig").strip().split("\r\n")
+    assert len(linhas) == 2 and "MB-00075" in linhas[1]
+    assert [c.args[0] for c in db.table.call_args_list] == ["imoveis"]
+    assert db.is_.call_args_list == [call("imovel_fotos", "null")]
+    assert all("imovel_fotos(" in s for s in _selects(db))
 
 
 def test_exportar_sem_foto_todos_tem_foto_so_cabecalho(client):
-    todos = MagicMock(data=[{"id": "a"}])
-    com_foto = MagicMock(data=[{"imovel_id": "a"}])
-    db = make_db_mock(todos, com_foto)
+    db = make_db_mock(MagicMock(data=[]))
     with patch("app.routers.imoveis.supabase_admin", db):
         res = client.get("/imoveis/exportar", params={"sem_foto": "true"})
     assert res.status_code == 200
