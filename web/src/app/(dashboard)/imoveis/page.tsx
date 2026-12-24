@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback, Suspense } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -23,34 +23,21 @@ import {
   alternarOrdem,
   paramsDeOrdenacao,
   CRITERIOS,
-  type OrdemEscolhida,
 } from "@/lib/ordenacao-imoveis";
+import {
+  DISP_PADRAO,
+  FILTROS_PADRAO,
+  guardarRolagem,
+  guardarUltimaLista,
+  listaInicial,
+  queryDaLista,
+  type Filtros,
+} from "@/lib/filtros-imoveis";
 import type { ImovelListOut } from "@/types";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
-
-interface Filtros {
-  busca: string;
-  codigo: string;
-  descricao: string;
-  tipo_negocio: string;
-  disponibilidade: string;
-  cidade: string;
-  /** Vários bairros: OR entre eles. Vazio = sem filtro. */
-  bairros: string[];
-  tipo_imovel: string;
-  /** Chip de quartos escolhido: "1" | "2" | "3" | "4" ("4" = 4 ou mais). Vazio = sem filtro. */
-  quartos: string;
-  preco_min: string;
-  preco_max: string;
-  /** Metragem em m², só dígitos. Vazio = sem teto/piso. Ver o bloco "Metragem". */
-  area_min: string;
-  area_max: string;
-  /** Critérios de ordenação, do que manda para o que desempata. Vazio = sem
-      ordenação. Ver lib/ordenacao-imoveis.ts. */
-  ordenar: OrdemEscolhida;
-  sem_foto: boolean;
-}
+// Filtros, o padrão da gaveta e a disponibilidade ficam em lib/filtros-imoveis.ts,
+// junto da tradução para a URL que precisa conhecer cada um deles.
 
 // Cidades e bairros já cadastrados, vindos de GET /imoveis/localidades.
 interface Localidades {
@@ -59,46 +46,11 @@ interface Localidades {
   bairros_por_cidade: Record<string, string[]>;
 }
 
-// Disponibilidade: a lista abre com o que está à venda/para alugar, contando o
-// que ainda está em cadastro: o imóvel novo já é uma opção para o corretor
-// oferecer, mesmo antes de ir para o site. Imóvel já fechado só interessa
-// quando alguém pede. "Todos" continua a um clique no select, e um link pode
-// pedir a lista inteira com `?disponibilidade=todos`.
-//
-// O filtro guarda uma string só (o select é de escolha única), e a opção que
-// junta duas disponibilidades as separa por vírgula. Na hora de chamar a API
-// a string vira lista, que o axios manda como parâmetro repetido.
-const DISP_PADRAO = "disponivel,em_cadastro";
-const DISP_TODOS = "";
-
-function disponibilidadeDaUrl(valor: string | null): string {
-  if (valor === null) return DISP_PADRAO;
-  return valor === "todos" ? DISP_TODOS : valor;
-}
-
+// A disponibilidade padrão junta duas separadas por vírgula (ver DISP_PADRAO);
+// para a API ela vira lista, que o axios manda como parâmetro repetido.
 function paramsDeDisponibilidade(valor: string): string[] {
   return valor.split(",").filter(Boolean);
 }
-
-// Estado inicial da gaveta e destino do botão "Limpar" — "limpo" aqui é o
-// padrão da tela, não o filtro vazio.
-const FILTROS_PADRAO: Filtros = {
-  busca: "",
-  codigo: "",
-  descricao: "",
-  tipo_negocio: "",
-  disponibilidade: DISP_PADRAO,
-  cidade: "",
-  bairros: [],
-  tipo_imovel: "",
-  quartos: "",
-  preco_min: "",
-  preco_max: "",
-  area_min: "",
-  area_max: "",
-  ordenar: [],
-  sem_foto: false,
-};
 
 // ── Labels ─────────────────────────────────────────────────────────────────────
 
@@ -202,15 +154,16 @@ function ImoveisPageInner() {
   const [imoveis, setImoveis] = useState<ImovelListOut[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [filtros, setFiltros] = useState<Filtros>(() => ({
-    ...FILTROS_PADRAO,
-    codigo: searchParams.get("codigo") ?? "",
-    disponibilidade: disponibilidadeDaUrl(searchParams.get("disponibilidade")),
-    tipo_imovel: searchParams.get("tipo_imovel") ?? "",
-    quartos: searchParams.get("quartos") ?? "",
-    sem_foto: searchParams.get("sem_foto") === "1",
-  }));
+  // A tela reabre onde o corretor parou: filtros e página vêm da URL ou, por
+  // um link sem parâmetro (seta do imóvel, menu), da última lista desta aba.
+  // Lido uma vez só: depois disso quem manda é o estado, e a URL o acompanha.
+  const [inicial] = useState(() => listaInicial(searchParams));
+  const [page, setPage] = useState(inicial.pagina);
+  const [filtros, setFiltros] = useState<Filtros>(inicial.filtros);
+  const listaRef = useRef<HTMLDivElement>(null);
+  const rolagemPendente = useRef(inicial.rolagem);
+  const rolagemAtual = useRef(0);
+  const queryAtual = useRef(inicial.query);
   const [filtrosOpen, setFiltrosOpen] = useState(false);
   const [localidades, setLocalidades] = useState<Localidades | null>(null);
   // Se a busca das localidades falhar, os selects viram inputs de texto para
@@ -316,6 +269,37 @@ setLoading(true);
   useEffect(() => {
     buscar(page, filtros);
   }, [page, filtros, buscar]);
+
+  // A URL acompanha a lista, trocada no lugar: o "voltar" do navegador e o
+  // recarregar caem nesta mesma lista, e mexer no filtro não enche o
+  // histórico de entradas. O Next 15 sincroniza o history nativo com o
+  // roteador, sem navegar nem buscar nada de novo no servidor.
+  useEffect(() => {
+    const query = queryDaLista({ filtros, pagina: page });
+    queryAtual.current = query;
+    guardarUltimaLista(query);
+    const destino = window.location.pathname + (query ? `?${query}` : "");
+    if (destino !== window.location.pathname + window.location.search) {
+      window.history.replaceState(null, "", destino);
+    }
+  }, [filtros, page]);
+
+  // Página que a lista já não tem (imóvel que saiu do filtro, link antigo):
+  // cai na última que existe, em vez de abrir vazia com "nenhum imóvel".
+  useEffect(() => {
+    if (!loading && total > 0 && page > totalPages) setPage(totalPages);
+  }, [loading, total, page, totalPages]);
+
+  // Rolagem: anotada ao sair da tela, para onde for, e devolvida quando a
+  // primeira carga termina, se quem reabre é a mesma lista. Sem isso, voltar
+  // do 15º imóvel da página 2 cairia no topo da página, procurando onde estava.
+  useEffect(() => () => guardarRolagem(queryAtual.current, rolagemAtual.current), []);
+
+  useEffect(() => {
+    if (loading || rolagemPendente.current === null) return;
+    if (listaRef.current) listaRef.current.scrollTop = rolagemPendente.current;
+    rolagemPendente.current = null;
+  }, [loading]);
 
   useEffect(() => {
     api
@@ -896,7 +880,11 @@ setLoading(true);
         </div>
 
         {/* Lista */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        <div
+          ref={listaRef}
+          onScroll={(e) => { rolagemAtual.current = e.currentTarget.scrollTop; }}
+          className="flex-1 overflow-y-auto p-4 space-y-3"
+        >
           {loading ? (
             <div className="space-y-3">
               {Array.from({ length: 5 }).map((_, i) => (

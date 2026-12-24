@@ -10,8 +10,18 @@ vi.mock("react", async () => {
 });
 
 vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children: React.ReactNode }) => (
-    <a href={href}>{children}</a>
+  default: ({
+    href,
+    children,
+    "aria-label": ariaLabel,
+  }: {
+    href: string;
+    children: React.ReactNode;
+    "aria-label"?: string;
+  }) => (
+    <a href={href} aria-label={ariaLabel}>
+      {children}
+    </a>
   ),
 }));
 
@@ -128,6 +138,7 @@ function imovelFixture(overrides = {}) {
 }
 
 import EditarImovelPage from "@/app/(dashboard)/imoveis/[id]/page";
+import { guardarUltimaLista } from "@/lib/filtros-imoveis";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -175,6 +186,24 @@ describe("EditarImovelPage, carregamento", () => {
     await waitFor(() => {
       expect(pushMock).toHaveBeenCalledWith("/imoveis");
     });
+  });
+
+  it("a seta de voltar leva para a última lista vista, com filtro e página", async () => {
+    // Quem veio de Ipanema, página 2, volta para Ipanema, página 2.
+    guardarUltimaLista("bairro=Ipanema&ordenar=preco_asc&pagina=2");
+    apiGetMock.mockResolvedValue({ data: imovelFixture() });
+    render(<EditarImovelPage params={Promise.resolve({ id: "imovel-abc" })} />);
+
+    const voltar = await screen.findByRole("link", { name: "Voltar para a lista de imóveis" });
+    expect(voltar).toHaveAttribute("href", "/imoveis?bairro=Ipanema&ordenar=preco_asc&pagina=2");
+  });
+
+  it("sem lista guardada, a seta de voltar vai para /imoveis", async () => {
+    apiGetMock.mockResolvedValue({ data: imovelFixture() });
+    render(<EditarImovelPage params={Promise.resolve({ id: "imovel-abc" })} />);
+
+    const voltar = await screen.findByRole("link", { name: "Voltar para a lista de imóveis" });
+    expect(voltar).toHaveAttribute("href", "/imoveis");
   });
 
   it("exibe toast de erro quando imóvel não é encontrado", async () => {

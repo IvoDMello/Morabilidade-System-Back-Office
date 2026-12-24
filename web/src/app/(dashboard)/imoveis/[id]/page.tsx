@@ -17,6 +17,7 @@ import { AutorizacaoImovel } from "@/components/fichas/autorizacao-imovel";
 import { AudienciaImovel } from "@/components/imoveis/audiencia-imovel";
 import { DocumentosImovel } from "@/components/imoveis/documentos-imovel";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { hrefDaUltimaLista } from "@/lib/filtros-imoveis";
 import type { Imovel, Foto } from "@/types";
 
 // Mesmos rótulos do site, usados no título público de fallback.
@@ -378,6 +379,11 @@ export default function EditarImovelPage({
   const [abaAtiva, setAbaAtiva] = useState<"dados" | "documentos" | "acompanhamento" | "fichas" | "autorizacao">(
     () => (searchParams.get("aba") === "documentos" ? "documentos" : "dados"),
   );
+  // A seta de voltar leva para a lista de onde o corretor veio, com filtro e
+  // página. Lido no efeito, e não no render, porque o sessionStorage não
+  // existe no servidor; até lá, `/imoveis` puro também reabre essa lista.
+  const [hrefLista, setHrefLista] = useState("/imoveis");
+  useEffect(() => setHrefLista(hrefDaUltimaLista()), []);
 
   const carregarImovel = useCallback(async () => {
     try {
@@ -479,7 +485,8 @@ export default function EditarImovelPage({
       {/* Cabeçalho */}
       <div className="flex items-center gap-3 mb-6">
         <Link
-          href="/imoveis"
+          href={hrefLista}
+          aria-label="Voltar para a lista de imóveis"
           className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition"
         >
           <ArrowLeft className="w-5 h-5" />

@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom";
+import { beforeEach } from "vitest";
 
 /**
  * Lacunas do jsdom que os componentes do Radix esperam encontrar no navegador.
@@ -18,3 +19,13 @@ if (typeof Element !== "undefined") {
   Element.prototype.releasePointerCapture ??= () => {};
   Element.prototype.scrollIntoView ??= () => {};
 }
+
+/**
+ * A tela de Imóveis guarda no sessionStorage a última lista vista na aba, e o
+ * jsdom mantém o mesmo storage durante um arquivo de testes inteiro. Sem
+ * limpar, o filtro que um teste aplicou reabriria no teste seguinte, e o
+ * resultado dependeria da ordem em que eles rodam.
+ */
+beforeEach(() => {
+  if (typeof window !== "undefined") window.sessionStorage.clear();
+});
