@@ -250,9 +250,6 @@ export default async function DetalheImovelPage({ params }: Props) {
               {imovel.mobiliado && (
                 <InfoRow label="Mobiliado" value={labelMobiliado(imovel.mobiliado)} />
               )}
-              {imovel.andar != null && (
-                <InfoRow label="Andar" value={`${imovel.andar}º`} />
-              )}
               {imovel.iptu_mensal != null && (
                 <InfoRow label="IPTU mensal" value={formatarMoeda(imovel.iptu_mensal)} />
               )}
