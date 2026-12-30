@@ -176,6 +176,9 @@ describe("LocacaoForm", () => {
     await waitFor(() =>
       expect(screen.getByText(/R\$\s*5\.200,00/)).toBeInTheDocument()
     );
+    // Dezembro e janeiro não têm IPTU: 5000 + 100 (seguro/12) = 5100
+    expect(screen.getByText(/Dezembro e janeiro \(sem IPTU\)/)).toBeInTheDocument();
+    expect(screen.getByText(/R\$\s*5\.100,00/)).toBeInTheDocument();
   });
 
   it("preenche defaultValues quando editando", async () => {

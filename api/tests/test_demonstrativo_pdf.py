@@ -18,6 +18,9 @@ from app.services.demonstrativo_pdf import (
 from tests.conftest import make_db_mock
 from tests.test_locacoes import CONTRATO_DB
 
+# Mês com parcela de IPTU (fev a nov), usado nos testes que não tratam do IPTU.
+MAIO = date(2026, 5, 1)
+
 
 # ── Service: cálculo do total ────────────────────────────────────────────────
 
@@ -34,7 +37,7 @@ def test_total_artur_araripe_exato():
         "iptu_anual": "0",
         "incluir_iptu_cobranca": False,
     }
-    assert calcular_total_demonstrativo(contrato) == Decimal("8354.19")
+    assert calcular_total_demonstrativo(contrato, MAIO) == Decimal("8354.19")
 
 
 def test_total_com_condominio_incluso():
@@ -48,7 +51,7 @@ def test_total_com_condominio_incluso():
         "iptu_anual": "0",
         "incluir_iptu_cobranca": False,
     }
-    assert calcular_total_demonstrativo(contrato) == Decimal("5800.00")
+    assert calcular_total_demonstrativo(contrato, MAIO) == Decimal("5800.00")
 
 
 def test_total_com_iptu_dividido_em_dez():
@@ -63,7 +66,48 @@ def test_total_com_iptu_dividido_em_dez():
         "iptu_anual": "3000",
         "incluir_iptu_cobranca": True,
     }
-    assert calcular_total_demonstrativo(contrato) == Decimal("4300.00")
+    assert calcular_total_demonstrativo(contrato, MAIO) == Decimal("4300.00")
+
+
+CONTRATO_COM_IPTU = {
+    "aluguel_mensal": "5570",
+    "condominio_mensal": "0",
+    "incluir_condominio_cobranca": False,
+    "fundo_reserva": "204.68",
+    "fundo_obra": "0",
+    "incluir_fundo_obra_cobranca": False,
+    "iptu_anual": "3939",
+    "incluir_iptu_cobranca": True,
+}
+
+
+@pytest.mark.parametrize("mes", [2, 5, 11])
+def test_total_cobra_iptu_de_fevereiro_a_novembro(mes):
+    """5570 + 393,90 (IPTU 1/10) - 204,68 (fundo de reserva) = 5759,22."""
+    total = calcular_total_demonstrativo(CONTRATO_COM_IPTU, date(2026, mes, 1))
+    assert total == Decimal("5759.22")
+
+
+@pytest.mark.parametrize("mes", [12, 1])
+def test_total_nao_cobra_iptu_em_dezembro_e_janeiro(mes):
+    """O IPTU tem 10 parcelas (fev a nov): dez e jan ficam sem ele."""
+    total = calcular_total_demonstrativo(CONTRATO_COM_IPTU, date(2026, mes, 1))
+    assert total == Decimal("5365.32")
+
+
+def _textos_do_pdf(contrato: dict, mes: date) -> list[str]:
+    with patch("app.services.demonstrativo_pdf.canvas.Canvas.drawString") as draw:
+        gerar_demonstrativo_pdf(contrato, mes)
+    return [c.args[2] for c in draw.call_args_list]
+
+
+def test_pdf_numera_a_parcela_do_iptu_de_fevereiro_a_novembro():
+    """Fev = 1/10, Nov = 10/10; Dez e Jan não têm a linha de IPTU."""
+    contrato = {**CONTRATO_COM_IPTU, "dia_vencimento": 5, "imovel": {"endereco": "Rua X"}}
+    assert "IPTU (1/10 do anual)" in _textos_do_pdf(contrato, date(2026, 2, 1))
+    assert "IPTU (10/10 do anual)" in _textos_do_pdf(contrato, date(2026, 11, 1))
+    for mes in (date(2026, 12, 1), date(2027, 1, 1)):
+        assert not any("IPTU" in t for t in _textos_do_pdf(contrato, mes))
 
 
 def test_total_com_fundo_obra_e_iptu():
@@ -80,7 +124,7 @@ def test_total_com_fundo_obra_e_iptu():
         "incluir_iptu_cobranca": True,
     }
     # 6000 - 500 (fundo obra) + 120 (IPTU 1/10) - 100 (fundo reserva) = 5520
-    assert calcular_total_demonstrativo(contrato) == Decimal("5520.00")
+    assert calcular_total_demonstrativo(contrato, MAIO) == Decimal("5520.00")
 
 
 def test_total_com_seguro_incendio_dividido_em_doze():
@@ -97,7 +141,7 @@ def test_total_com_seguro_incendio_dividido_em_doze():
         "seguro_incendio_anual": "1200",
         "incluir_seguro_incendio_cobranca": True,
     }
-    assert calcular_total_demonstrativo(contrato) == Decimal("4100.00")
+    assert calcular_total_demonstrativo(contrato, MAIO) == Decimal("4100.00")
 
 
 def test_total_seguro_nao_incluso_nao_soma():
@@ -114,7 +158,7 @@ def test_total_seguro_nao_incluso_nao_soma():
         "seguro_incendio_anual": "1200",
         "incluir_seguro_incendio_cobranca": False,
     }
-    assert calcular_total_demonstrativo(contrato) == Decimal("4000.00")
+    assert calcular_total_demonstrativo(contrato, MAIO) == Decimal("4000.00")
 
 
 def test_total_aceita_none_e_decimal_misturados():
@@ -128,7 +172,7 @@ def test_total_aceita_none_e_decimal_misturados():
         "iptu_anual": None,
         "incluir_iptu_cobranca": False,
     }
-    assert calcular_total_demonstrativo(contrato) == Decimal("5000.00")
+    assert calcular_total_demonstrativo(contrato, MAIO) == Decimal("5000.00")
 
 
 # ── Service: geração do PDF ──────────────────────────────────────────────────

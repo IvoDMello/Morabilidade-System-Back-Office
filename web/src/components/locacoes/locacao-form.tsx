@@ -7,6 +7,7 @@ import { z } from "zod";
 import { Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatarMoeda } from "@/lib/utils";
+import { calcularTotalLocacao } from "@/lib/locacao";
 import type { Cliente, ImovelListOut } from "@/types";
 
 // Decimal vindo de input é string; convertemos no submit.
@@ -193,21 +194,25 @@ export function LocacaoForm({
     }
   }, [imovelSelecionadoId, imoveis, loadingListas, proprietarioAtualId, setValue]);
 
-  // Cálculo do total ao vivo, replica a regra do PDF:
-  //   Aluguel + (Condomínio) − (Fundo de obra) + (IPTU/10) + (Seguro/12)
-  //          + (Internet) − Fundo de reserva
+  // Cálculo do total ao vivo, mesma regra do PDF (ver @/lib/locacao).
+  // `total` é o de fevereiro a novembro; `totalSemIptu`, o de dezembro e janeiro.
   const w = watch();
-  const total = useMemo(() => {
-    const aluguel = Number(w.aluguel_mensal) || 0;
-    const cond = w.incluir_condominio_cobranca ? Number(w.condominio_mensal) || 0 : 0;
-    const fobra = w.incluir_fundo_obra_cobranca ? Number(w.fundo_obra) || 0 : 0;
-    const iptu = w.incluir_iptu_cobranca ? (Number(w.iptu_anual) || 0) / 10 : 0;
-    const seguro = w.incluir_seguro_incendio_cobranca
-      ? (Number(w.seguro_incendio_anual) || 0) / 12
-      : 0;
-    const internet = w.incluir_internet_cobranca ? Number(w.internet_mensal) || 0 : 0;
-    const fres = Number(w.fundo_reserva) || 0;
-    return aluguel + cond - fobra + iptu + seguro + internet - fres;
+  const [total, totalSemIptu] = useMemo(() => {
+    const valores = {
+      aluguel_mensal: w.aluguel_mensal,
+      condominio_mensal: w.condominio_mensal,
+      incluir_condominio_cobranca: w.incluir_condominio_cobranca,
+      fundo_obra: w.fundo_obra,
+      incluir_fundo_obra_cobranca: w.incluir_fundo_obra_cobranca,
+      iptu_anual: w.iptu_anual,
+      incluir_iptu_cobranca: w.incluir_iptu_cobranca,
+      seguro_incendio_anual: w.seguro_incendio_anual,
+      incluir_seguro_incendio_cobranca: w.incluir_seguro_incendio_cobranca,
+      internet_mensal: w.internet_mensal,
+      incluir_internet_cobranca: w.incluir_internet_cobranca,
+      fundo_reserva: w.fundo_reserva,
+    };
+    return [calcularTotalLocacao(valores, 2), calcularTotalLocacao(valores, 12)];
   }, [
     w.aluguel_mensal,
     w.condominio_mensal,
@@ -400,7 +405,7 @@ export function LocacaoForm({
 
           <Field
             label="IPTU anual (R$)"
-            hint="Quando incluído, é dividido em 10 parcelas mensais"
+            hint="Quando incluído, é dividido em 10 parcelas, de fevereiro a novembro"
             error={errors.iptu_anual?.message}
           >
             <input
@@ -508,7 +513,7 @@ export function LocacaoForm({
           )}
           {w.incluir_iptu_cobranca && (
             <Linha
-              label="+ IPTU (1/10)"
+              label="+ IPTU (1/10, fev a nov)"
               valor={(Number(w.iptu_anual) || 0) / 10}
             />
           )}
@@ -533,6 +538,12 @@ export function LocacaoForm({
             <span>Total a pagar</span>
             <span>{formatarMoeda(total)}</span>
           </div>
+          {w.incluir_iptu_cobranca && totalSemIptu !== total && (
+            <div className="flex justify-between text-xs text-slate-500">
+              <span>Dezembro e janeiro (sem IPTU)</span>
+              <span>{formatarMoeda(totalSemIptu)}</span>
+            </div>
+          )}
         </div>
       </div>
 

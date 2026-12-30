@@ -34,15 +34,16 @@ const STATUS_LABEL: Record<StatusPagamento, { label: string; class: string; icon
 
 interface Props {
   contratoId: string;
-  /** Valor default sugerido ao adicionar um novo pagamento (vem do contrato). */
-  valorSugerido: number;
+  /** Valor devido sugerido para o mês (1 a 12) ao gerar um novo pagamento.
+   *  Depende do mês porque o IPTU só entra de fevereiro a novembro. */
+  valorDoMes: (mes: number) => number;
   /** Dia padrão de vencimento (vem do contrato). */
   diaVencimentoPadrao: number;
 }
 
 export function PagamentosLocacao({
   contratoId,
-  valorSugerido,
+  valorDoMes,
   diaVencimentoPadrao,
 }: Props) {
   const isAdmin = useAuthStore((s) => (s.user?.perfil === "admin" || s.user?.perfil === "corretor"));
@@ -92,7 +93,7 @@ export function PagamentosLocacao({
 
       await api.post(`/locacoes/${contratoId}/pagamentos`, {
         mes_referencia: mesRef,
-        valor_devido: valorSugerido,
+        valor_devido: valorDoMes(candidato.getMonth() + 1),
         data_vencimento: vencimento,
         status: "pendente",
       });

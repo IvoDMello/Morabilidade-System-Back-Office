@@ -6,7 +6,8 @@ Reproduz a regra de cobrança do exemplo "Artur Araripe" (referência do projeto
           - Fundo de obra       (se incluir_fundo_obra_cobranca; despesa
                                  extraordinária, responsabilidade do proprietário)
           + IPTU / 10           (se incluir_iptu_cobranca; IPTU é anual,
-                                 cobrado em 10 parcelas, padrão municipal RJ)
+                                 cobrado em 10 parcelas de fevereiro a
+                                 novembro; dezembro e janeiro não têm IPTU)
           + Seguro incêndio/12  (se incluir_seguro_incendio_cobranca;
                                  apólice anual diluída em 12 meses)
           + Internet            (se incluir_internet_cobranca)
@@ -47,8 +48,24 @@ from app.services.pdf_base import (
 from app.services.fechamento import vencimento_no_mes
 
 
-def calcular_total_demonstrativo(contrato: dict) -> Decimal:
-    """Aplica a regra de composição do total a pagar."""
+# O IPTU é cobrado em 10 parcelas, de fevereiro (1/10) a novembro (10/10).
+PARCELAS_IPTU = 10
+PRIMEIRO_MES_IPTU = 2   # fevereiro
+ULTIMO_MES_IPTU = 11    # novembro
+
+
+def iptu_cobrado_no_mes(mes_referencia: date) -> bool:
+    """Dezembro e janeiro não têm parcela de IPTU; a contagem recomeça em fevereiro."""
+    return PRIMEIRO_MES_IPTU <= mes_referencia.month <= ULTIMO_MES_IPTU
+
+
+def parcela_iptu_no_mes(mes_referencia: date) -> int:
+    """Número da parcela no mês (fevereiro = 1 ... novembro = 10)."""
+    return mes_referencia.month - PRIMEIRO_MES_IPTU + 1
+
+
+def calcular_total_demonstrativo(contrato: dict, mes_referencia: date) -> Decimal:
+    """Aplica a regra de composição do total a pagar no mês de referência."""
     total = _dec(contrato.get("aluguel_mensal"))
 
     if contrato.get("incluir_condominio_cobranca"):
@@ -58,9 +75,9 @@ def calcular_total_demonstrativo(contrato: dict) -> Decimal:
         # Despesa extraordinária do proprietário, deduz do valor a receber.
         total -= _dec(contrato.get("fundo_obra"))
 
-    if contrato.get("incluir_iptu_cobranca"):
-        # IPTU anual dividido em 10 parcelas mensais (regra municipal RJ).
-        total += _dec(contrato.get("iptu_anual")) / Decimal("10")
+    if contrato.get("incluir_iptu_cobranca") and iptu_cobrado_no_mes(mes_referencia):
+        # IPTU anual dividido em 10 parcelas mensais (fevereiro a novembro).
+        total += _dec(contrato.get("iptu_anual")) / Decimal(PARCELAS_IPTU)
 
     if contrato.get("incluir_seguro_incendio_cobranca"):
         # Seguro incêndio: apólice anual diluída em 12 parcelas.
@@ -167,12 +184,10 @@ def gerar_demonstrativo_pdf(contrato: dict, mes_referencia: date) -> bytes:
         linhas.append(("Condomínio (ordinário)", _dec(contrato.get("condominio_mensal")), False))
     if incluir_fobra:
         linhas.append(("Fundo de obra (dedução)", _dec(contrato.get("fundo_obra")), True))
-    if incluir_iptu:
-        iptu_mes = _dec(contrato.get("iptu_anual")) / Decimal("10")
-        # Parcela do IPTU = mês de referência (Jan=1/10 ... Out=10/10).
-        # Nov/Dez ficam fora do calendário municipal RJ, clampa em 10 para
-        # não exibir "11/10" caso o admin gere demonstrativo desses meses.
-        parcela_iptu = min(mes_referencia.month, 10)
+    if incluir_iptu and iptu_cobrado_no_mes(mes_referencia):
+        iptu_mes = _dec(contrato.get("iptu_anual")) / Decimal(PARCELAS_IPTU)
+        # Fev=1/10 ... Nov=10/10. Dez e Jan não levam a linha.
+        parcela_iptu = parcela_iptu_no_mes(mes_referencia)
         linhas.append((f"IPTU ({parcela_iptu}/10 do anual)", iptu_mes, False))
     if incluir_seguro:
         seg_mes = _dec(contrato.get("seguro_incendio_anual")) / Decimal("12")
@@ -216,7 +231,7 @@ def gerar_demonstrativo_pdf(contrato: dict, mes_referencia: date) -> bytes:
         y -= linha_h
 
     # Total destacado (dourado claro)
-    total = calcular_total_demonstrativo(contrato)
+    total = calcular_total_demonstrativo(contrato, mes_referencia)
     c.setFillColor(DOURADO_CLARO)
     c.rect(tabela_x, y - linha_h, tabela_w, linha_h, fill=1, stroke=0)
     c.setFillColor(OLIVE)

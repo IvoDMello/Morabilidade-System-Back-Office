@@ -67,7 +67,7 @@ describe("PagamentosLocacao", () => {
   it("carrega e renderiza pagamento existente", async () => {
     apiGet.mockResolvedValue({ data: [PAG_PENDENTE] });
     render(
-      <PagamentosLocacao contratoId="c1" valorSugerido={8354.19} diaVencimentoPadrao={5} />
+      <PagamentosLocacao contratoId="c1" valorDoMes={() => 8354.19} diaVencimentoPadrao={5} />
     );
     await waitFor(() =>
       expect(screen.getByText(/Maio 2026/)).toBeInTheDocument()
@@ -78,7 +78,7 @@ describe("PagamentosLocacao", () => {
   it("estado vazio quando não há pagamentos", async () => {
     apiGet.mockResolvedValue({ data: [] });
     render(
-      <PagamentosLocacao contratoId="c1" valorSugerido={1000} diaVencimentoPadrao={5} />
+      <PagamentosLocacao contratoId="c1" valorDoMes={() => 1000} diaVencimentoPadrao={5} />
     );
     await waitFor(() =>
       expect(screen.getByText(/Nenhum pagamento registrado/)).toBeInTheDocument()
@@ -89,7 +89,7 @@ describe("PagamentosLocacao", () => {
     currentUserPerfil = "corretor";
     apiGet.mockResolvedValue({ data: [PAG_PENDENTE] });
     render(
-      <PagamentosLocacao contratoId="c1" valorSugerido={1000} diaVencimentoPadrao={5} />
+      <PagamentosLocacao contratoId="c1" valorDoMes={() => 1000} diaVencimentoPadrao={5} />
     );
     await waitFor(() => expect(screen.getByText(/Maio 2026/)).toBeInTheDocument());
     expect(screen.getByText("Gerar próximo mês")).toBeInTheDocument();
@@ -102,7 +102,7 @@ describe("PagamentosLocacao", () => {
     apiGet.mockResolvedValueOnce({ data: [{ ...PAG_PENDENTE, status: "pago" }] });
 
     render(
-      <PagamentosLocacao contratoId="c1" valorSugerido={8354.19} diaVencimentoPadrao={5} />
+      <PagamentosLocacao contratoId="c1" valorDoMes={() => 8354.19} diaVencimentoPadrao={5} />
     );
     await waitFor(() => expect(screen.getByText(/Maio 2026/)).toBeInTheDocument());
 
@@ -120,7 +120,7 @@ describe("PagamentosLocacao", () => {
     apiPost.mockResolvedValue({});
 
     render(
-      <PagamentosLocacao contratoId="c1" valorSugerido={1234.56} diaVencimentoPadrao={5} />
+      <PagamentosLocacao contratoId="c1" valorDoMes={() => 1234.56} diaVencimentoPadrao={5} />
     );
     await waitFor(() =>
       expect(screen.getByText(/Nenhum pagamento registrado/)).toBeInTheDocument()
@@ -137,13 +137,33 @@ describe("PagamentosLocacao", () => {
     expect(payload.data_vencimento).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
+  it("calcula o valor do próximo mês pelo mês gerado (IPTU só de fev a nov)", async () => {
+    apiGet.mockResolvedValue({ data: [] });
+    apiPost.mockResolvedValue({});
+    const valorDoMes = vi.fn((mes: number) => mes * 100);
+
+    render(
+      <PagamentosLocacao contratoId="c1" valorDoMes={valorDoMes} diaVencimentoPadrao={5} />
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/Nenhum pagamento registrado/)).toBeInTheDocument()
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Gerar próximo mês/ }));
+    await waitFor(() => expect(apiPost).toHaveBeenCalled());
+
+    const [, payload] = apiPost.mock.calls[0];
+    const mesGerado = Number(payload.mes_referencia.slice(5, 7));
+    expect(valorDoMes).toHaveBeenCalledWith(mesGerado);
+    expect(payload.valor_devido).toBe(mesGerado * 100);
+  });
+
   it("delete usa dialog de confirmação", async () => {
     apiGet.mockResolvedValueOnce({ data: [PAG_PENDENTE] });
     apiDelete.mockResolvedValue({});
     apiGet.mockResolvedValueOnce({ data: [] });
 
     render(
-      <PagamentosLocacao contratoId="c1" valorSugerido={1000} diaVencimentoPadrao={5} />
+      <PagamentosLocacao contratoId="c1" valorDoMes={() => 1000} diaVencimentoPadrao={5} />
     );
     await waitFor(() => expect(screen.getByText(/Maio 2026/)).toBeInTheDocument());
 

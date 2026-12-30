@@ -446,7 +446,7 @@ def gerar_demonstrativos_em_lote(
         for raw in contratos:
             contrato = _achatar_partes(raw)
             try:
-                total = calcular_total_demonstrativo(contrato)
+                total = calcular_total_demonstrativo(contrato, mes_ref)
                 _upsert_snapshot_pagamento(
                     contrato["id"], mes_ref, total, contrato["dia_vencimento"],
                 )
@@ -866,7 +866,7 @@ def enviar_demonstrativo(
             detail="Locatário sem e-mail cadastrado. Informe 'para' ou cadastre o e-mail.",
         )
 
-    total = calcular_total_demonstrativo(contrato)
+    total = calcular_total_demonstrativo(contrato, mes_ref)
     _upsert_snapshot_pagamento(
         contrato_id, mes_ref, total, contrato["dia_vencimento"],
     )
@@ -908,7 +908,7 @@ def gerar_demonstrativo_individual(
     mes_ref = _parse_mes(mes)
     contrato = _buscar_contrato(contrato_id)
 
-    total = calcular_total_demonstrativo(contrato)
+    total = calcular_total_demonstrativo(contrato, mes_ref)
     _upsert_snapshot_pagamento(
         contrato_id, mes_ref, total, contrato["dia_vencimento"],
     )

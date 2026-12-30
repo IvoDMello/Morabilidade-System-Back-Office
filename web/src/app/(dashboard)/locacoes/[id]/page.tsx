@@ -15,6 +15,7 @@ import { PagamentosLocacao } from "@/components/locacoes/pagamentos-locacao";
 import { AnexosLocacao } from "@/components/locacoes/anexos-locacao";
 import { ReajustesLocacao } from "@/components/locacoes/reajustes-locacao";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { calcularTotalLocacao } from "@/lib/locacao";
 import type { ContratoLocacao } from "@/types";
 
 export default function EditarContratoPage({
@@ -201,17 +202,8 @@ export default function EditarContratoPage({
     taxa_administracao_pct: Number(contrato.taxa_administracao_pct ?? 0),
   };
 
-  // Valor sugerido para próximo pagamento, replica regra do form.
-  const valorSugerido =
-    Number(contrato.aluguel_mensal) +
-    (contrato.incluir_condominio_cobranca ? Number(contrato.condominio_mensal) : 0) -
-    (contrato.incluir_fundo_obra_cobranca ? Number(contrato.fundo_obra) : 0) +
-    (contrato.incluir_iptu_cobranca ? Number(contrato.iptu_anual) / 10 : 0) +
-    (contrato.incluir_seguro_incendio_cobranca
-      ? Number(contrato.seguro_incendio_anual ?? 0) / 12
-      : 0) +
-    (contrato.incluir_internet_cobranca ? Number(contrato.internet_mensal ?? 0) : 0) -
-    Number(contrato.fundo_reserva);
+  // Valor sugerido para o próximo pagamento, mesma regra do PDF (sem IPTU em dez/jan).
+  const valorDoMes = (mes: number) => Math.max(0, calcularTotalLocacao(contrato, mes));
 
   const podeRescindir =
     isAdmin && contrato.status !== "rescindido" && contrato.status !== "encerrado";
@@ -310,7 +302,7 @@ export default function EditarContratoPage({
 
       <PagamentosLocacao
         contratoId={contrato.id}
-        valorSugerido={Math.max(0, valorSugerido)}
+        valorDoMes={valorDoMes}
         diaVencimentoPadrao={contrato.dia_vencimento}
       />
 
