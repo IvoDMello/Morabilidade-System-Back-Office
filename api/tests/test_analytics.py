@@ -531,3 +531,80 @@ def test_morametrica_dia_futuro_recusado(client, hoje_fixo):
 def test_morametrica_dia_invalido(client, dia):
     res = client.get(f"/analytics/morametrica/dia?dia={dia}")
     assert res.status_code == 422
+
+
+# ── /analytics/morametrica/periodo ───────────────────────────────────────────
+
+_PERIODO = "/analytics/morametrica/periodo"
+
+
+@pytest.fixture
+def hoje_janeiro():
+    with patch("app.routers.analytics.datetime") as dt:
+        dt.now.return_value = datetime(2027, 1, 1, 15, 0)
+        yield
+
+
+def test_morametrica_periodo_requer_autenticacao(anon_client):
+    res = anon_client.get(f"{_PERIODO}?inicio=2026-11-02&fim=2026-11-03")
+    assert res.status_code in (401, 403)
+
+
+def test_morametrica_periodo_soma_e_compara(client, hoje_janeiro):
+    dias = (
+        _historico(date(2026, 12, 1), date(2026, 12, 10), mm_buscas=10)
+        + _historico(date(2026, 12, 11), date(2026, 12, 20), mm_buscas=15, mm_sem_resultado=1)
+    )
+    db = make_db_mock(MagicMock(data=dias))
+    with patch("app.routers.analytics.supabase_admin", db):
+        body = client.get(f"{_PERIODO}?inicio=2026-12-11&fim=2026-12-20").json()
+    db.rpc.assert_called_once_with("analytics_dias", {"p_desde": "2026-12-01", "p_ate": "2026-12-20"})
+    assert body["numeros"]["buscas"] == {"valor": 150, "delta": 50.0}
+    assert body["numeros"]["sem_resultado"]["valor"] == 10
+    assert len(body["serie"]) == 10
+    assert body["completo"] is True
+
+
+def test_morametrica_periodo_desde_o_lancamento_nao_compara(client, hoje_janeiro):
+    db = make_db_mock(MagicMock(data=_historico(date(2026, 11, 2), date(2026, 12, 31), mm_buscas=2)))
+    with patch("app.routers.analytics.supabase_admin", db):
+        # Dias antes do lançamento são ignorados
+        body = client.get(f"{_PERIODO}?inicio=2026-10-01&fim=2026-12-31").json()
+    db.rpc.assert_called_once_with("analytics_dias", {"p_desde": "2026-11-02", "p_ate": "2026-12-31"})
+    assert body["inicio"] == "2026-11-02"
+    assert body["numeros"]["buscas"] == {"valor": 120, "delta": None}
+
+
+def test_morametrica_periodo_ate_hoje_nao_compara(client, hoje_janeiro):
+    db = make_db_mock(MagicMock(data=[_dia(date(2027, 1, 1), mm_buscas=5)]))
+    with patch("app.routers.analytics.supabase_admin", db):
+        body = client.get(f"{_PERIODO}?inicio=2027-01-01&fim=2027-01-01").json()
+    assert body["completo"] is False
+    assert body["numeros"]["buscas"] == {"valor": 5, "delta": None}
+
+
+def test_morametrica_periodo_longo_e_lido_em_partes(client):
+    db = make_db_mock(MagicMock(data=[]))
+    with patch("app.routers.analytics.datetime") as dt, \
+            patch("app.routers.analytics.supabase_admin", db):
+        dt.now.return_value = datetime(2030, 1, 1, 15, 0)
+        res = client.get(f"{_PERIODO}?inicio=2026-11-02&fim=2029-12-31")
+    assert res.status_code == 200
+    partes = [c.args[1] for c in db.rpc.call_args_list]
+    assert [partes[0]["p_desde"], partes[-1]["p_ate"]] == ["2026-11-02", "2029-12-31"]
+    assert len(partes) == 2
+    assert date.fromisoformat(partes[1]["p_desde"]) - date.fromisoformat(partes[0]["p_ate"]) == timedelta(days=1)
+
+
+@pytest.mark.parametrize("inicio,fim", [
+    ("2026-12-10", "2027-01-02"),  # futuro
+    ("2026-12-10", "2026-12-09"),  # invertido
+    ("2026-10-01", "2026-10-31"),  # antes do lançamento
+    ("", "2026-12-09"),
+])
+def test_morametrica_periodo_recusado(client, hoje_janeiro, inicio, fim):
+    db = make_db_mock()
+    with patch("app.routers.analytics.supabase_admin", db):
+        res = client.get(f"{_PERIODO}?inicio={inicio}&fim={fim}")
+    assert res.status_code == 422
+    db.rpc.assert_not_called()

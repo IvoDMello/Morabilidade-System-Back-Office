@@ -225,6 +225,13 @@ _TZ_BR = ZoneInfo("America/Sao_Paulo")
 # os painéis de detalhe não enxergam além disso.
 _DIAS_DETALHE = 90
 
+# Lançamento da MoraMétrica: antes disso não há uso, e zero não é comparação.
+_INICIO_MORAMETRICA = date(2026, 11, 2)
+
+# O PostgREST corta a resposta em 1000 linhas sem avisar; um intervalo maior
+# que isso é lido em partes.
+_MAX_DIAS_POR_LEITURA = 900
+
 # Ranking da MoraMétrica: bairros, e ruas de cada um deles.
 _TOP_BAIRROS_MORAMETRICA = 15
 _TOP_RUAS_MORAMETRICA = 15
@@ -243,6 +250,17 @@ def _delta(atual: int, anterior: int) -> Optional[float]:
     if not anterior:
         return None
     return round(((atual - anterior) / anterior) * 100, 1)
+
+
+def _ponto_serie(d: dict) -> dict:
+    return {
+        "dia": d["dia"],
+        "visitas": d.get("visitas", 0),
+        "acessos": d.get("acessos", 0),
+        "mm_visitas": d.get("mm_visitas", 0),
+        "mm_acessos": d.get("mm_acessos", 0),
+        "mm_buscas": d.get("mm_buscas", 0),
+    }
 
 
 @router.get("/analytics/dashboard", tags=["Analytics"])
@@ -316,17 +334,7 @@ def analytics_dashboard(
             {campo: linha_hoje.get(campo, 0) for campo in (*_KPIS_SITE, *_KPIS_MORAMETRICA.values())}
             if linha_hoje else None
         ),
-        "serie": [
-            {
-                "dia": d["dia"],
-                "visitas": d.get("visitas", 0),
-                "acessos": d.get("acessos", 0),
-                "mm_visitas": d.get("mm_visitas", 0),
-                "mm_acessos": d.get("mm_acessos", 0),
-                "mm_buscas": d.get("mm_buscas", 0),
-            }
-            for d in atual
-        ],
+        "serie": [_ponto_serie(d) for d in atual],
         "origem": sorted(
             ({"origem": o, "total": n} for o, n in origens.items()),
             key=lambda o: o["total"], reverse=True,
@@ -382,6 +390,60 @@ def analytics_morametrica_dia(
             {chave: linha.get(campo, 0) for chave, campo in _KPIS_MORAMETRICA.items()}
             if linha else None
         ),
+    }
+
+
+@router.get("/analytics/morametrica/periodo", tags=["Analytics"])
+def analytics_morametrica_periodo(
+    inicio: date = Query(..., description="Primeiro dia, no fuso de Brasília (AAAA-MM-DD)"),
+    fim: date = Query(..., description="Último dia, incluído (AAAA-MM-DD)"),
+    current_user: dict = Depends(get_current_user),
+):
+    """
+    Uso da MoraMétrica entre dois dias quaisquer, os dois incluídos. Dias antes
+    do lançamento são ignorados.
+
+    O delta compara com o mesmo número de dias logo antes. É None quando esse
+    período anterior começa antes do lançamento, ou quando `fim` é hoje, que
+    ainda não terminou (`completo` false, contado até `atualizado_em`).
+    """
+    agora = datetime.now(_TZ_BR)
+    hoje = agora.date()
+    if fim > hoje:
+        raise HTTPException(status_code=422, detail="O último dia ainda não chegou.")
+    if inicio > fim:
+        raise HTTPException(status_code=422, detail="O primeiro dia vem depois do último.")
+    if fim < _INICIO_MORAMETRICA:
+        raise HTTPException(status_code=422, detail="O período é anterior à MoraMétrica.")
+    inicio = max(inicio, _INICIO_MORAMETRICA)
+
+    completo = fim < hoje
+    inicio_anterior = inicio - (fim - inicio) - timedelta(days=1)
+    compara = completo and inicio_anterior >= _INICIO_MORAMETRICA
+
+    dias: list[dict] = []
+    desde = inicio_anterior if compara else inicio
+    while desde <= fim:
+        ate = min(fim, desde + timedelta(days=_MAX_DIAS_POR_LEITURA - 1))
+        dias += supabase_admin.rpc(
+            "analytics_dias", {"p_desde": desde.isoformat(), "p_ate": ate.isoformat()}
+        ).execute().data or []
+        desde = ate + timedelta(days=1)
+    atual = [d for d in dias if d["dia"] >= inicio.isoformat()]
+    anterior = [d for d in dias if d["dia"] < inicio.isoformat()]
+
+    def _kpi(campo: str) -> dict:
+        valor = sum(d.get(campo, 0) for d in atual)
+        anterior_total = sum(d.get(campo, 0) for d in anterior)
+        return {"valor": valor, "delta": _delta(valor, anterior_total) if compara else None}
+
+    return {
+        "inicio": inicio.isoformat(),
+        "fim": fim.isoformat(),
+        "completo": completo,
+        "atualizado_em": agora.isoformat(timespec="seconds"),
+        "numeros": {chave: _kpi(campo) for chave, campo in _KPIS_MORAMETRICA.items()},
+        "serie": [_ponto_serie(d) for d in atual],
     }
 
 

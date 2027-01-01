@@ -98,6 +98,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analytics/morametrica/periodo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Analytics Morametrica Periodo
+         * @description Uso da MoraMétrica entre dois dias quaisquer, os dois incluídos. Dias antes
+         *     do lançamento são ignorados.
+         *
+         *     O delta compara com o mesmo número de dias logo antes. É None quando esse
+         *     período anterior começa antes do lançamento, ou quando `fim` é hoje, que
+         *     ainda não terminou (`completo` false, contado até `atualizado_em`).
+         */
+        get: operations["analytics_morametrica_periodo_analytics_morametrica_periodo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -4551,6 +4576,40 @@ export interface operations {
             query: {
                 /** @description Dia no fuso de Brasília (AAAA-MM-DD) */
                 dia: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analytics_morametrica_periodo_analytics_morametrica_periodo_get: {
+        parameters: {
+            query: {
+                /** @description Primeiro dia, no fuso de Brasília (AAAA-MM-DD) */
+                inicio: string;
+                /** @description Último dia, incluído (AAAA-MM-DD) */
+                fim: string;
             };
             header?: never;
             path?: never;

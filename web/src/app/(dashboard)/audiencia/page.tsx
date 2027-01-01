@@ -97,6 +97,17 @@ interface MoraMetricaDia {
   numeros: { visitas: number; acessos: number; buscas: number; sem_resultado: number } | null;
 }
 
+/** Uso da MoraMétrica entre dois dias (/analytics/morametrica/periodo). */
+interface MoraMetricaIntervalo {
+  inicio: string;
+  fim: string;
+  /** false quando o último dia é hoje: os números vão até atualizado_em. */
+  completo: boolean;
+  atualizado_em: string;
+  numeros: DashboardData["morametrica"];
+  serie: PontoSerie[];
+}
+
 /** Lançamento da MoraMétrica: antes disso não há uso para consultar. */
 const INICIO_MORAMETRICA = "2026-11-02";
 
@@ -549,11 +560,36 @@ function CardsMoraMetricaSkeleton() {
   );
 }
 
-type ModoMoraMetrica = "periodo" | "dia";
+/** Buscas e visitas da MoraMétrica, a partir do primeiro dia com uso. */
+function GraficoMoraMetrica({ serie, semanal }: { serie: PontoSerie[]; semanal: boolean }) {
+  // Antes do primeiro uso a MoraMétrica não existia
+  const primeiro = serie.findIndex((p) => p.mm_acessos > 0 || p.mm_buscas > 0);
+  const comUso = primeiro === -1 ? [] : serie.slice(primeiro);
+  return (
+    <div className="h-48 mt-4">
+      {comUso.length === 0 ? (
+        <div className="h-full flex items-center justify-center text-sm text-slate-400">
+          Nenhum uso da MoraMétrica no período.
+        </div>
+      ) : (
+        <GraficoDuplo
+          dados={semanal ? mediaSemanal(comUso) : comUso}
+          fundo={{ chave: "mm_visitas", nome: "Visitas" }}
+          frente={{ chave: "mm_buscas", nome: "Buscas" }}
+          idGradiente="gradMoraMetrica"
+        />
+      )}
+    </div>
+  );
+}
+
+type ModoMoraMetrica = "periodo" | "dia" | "personalizado" | "inicio";
 
 const MODOS_MORAMETRICA: { v: ModoMoraMetrica; label: string }[] = [
   { v: "periodo", label: "Período" },
   { v: "dia", label: "Por dia" },
+  { v: "personalizado", label: "Personalizado" },
+  { v: "inicio", label: "Desde o início" },
 ];
 
 /** Os números de um dia escolhido no calendário, de /analytics/morametrica/dia. */
@@ -608,6 +644,81 @@ function MoraMetricaDoDia({ dia, hoje, recarga }: { dia: string; hoje: string; r
   );
 }
 
+/** Acima disso o gráfico dia a dia fica ilegível e vira média semanal. */
+const MAX_DIAS_NO_GRAFICO = 120;
+
+/** Cards e gráfico entre dois dias, de /analytics/morametrica/periodo. */
+function MoraMetricaDoIntervalo({ inicio, fim, hoje, recarga, desdeOInicio = false, linhaHoje }: {
+  inicio: string;
+  fim: string;
+  hoje: string;
+  recarga: number;
+  desdeOInicio?: boolean;
+  /** Uso de hoje, à parte, quando o intervalo termina ontem. */
+  linhaHoje?: React.ReactNode;
+}) {
+  const [resultado, setResultado] = useState<MoraMetricaIntervalo | null>(null);
+  const [erro, setErro] = useState(false);
+  const valido = inicio >= INICIO_MORAMETRICA && inicio <= fim && fim <= hoje;
+
+  useEffect(() => {
+    if (!valido) return;
+    let ativo = true;
+    setResultado(null);
+    setErro(false);
+    api.get<MoraMetricaIntervalo>("/analytics/morametrica/periodo", { params: { inicio, fim } })
+      .then((r) => { if (ativo) setResultado(r.data); })
+      .catch(() => { if (ativo) setErro(true); });
+    return () => { ativo = false; };
+  }, [inicio, fim, valido, recarga]);
+
+  const aviso = (texto: string) => (
+    <p className="text-sm text-slate-400 text-center py-8">{texto}</p>
+  );
+
+  if (!valido) {
+    return aviso(
+      inicio && fim && inicio > fim
+        ? "A data inicial precisa vir antes da final."
+        : `Escolha datas entre ${formatData(INICIO_MORAMETRICA)}, quando a MoraMétrica entrou no ar, e hoje.`
+    );
+  }
+  if (erro) return aviso("Não foi possível carregar este período. Tente de novo em instantes.");
+  if (!resultado || resultado.inicio !== inicio || resultado.fim !== fim) {
+    return (
+      <>
+        <p className="text-xs text-slate-400 mb-3">
+          Carregando de {formatData(inicio)} a {formatData(fim)}…
+        </p>
+        <CardsMoraMetricaSkeleton />
+      </>
+    );
+  }
+
+  const { numeros, serie, completo } = resultado;
+  const semanal = serie.length > MAX_DIAS_NO_GRAFICO;
+  const qtdDias = `${fmt(serie.length)} ${serie.length === 1 ? "dia" : "dias"}`;
+  return (
+    <>
+      <div className="text-xs text-slate-400 mb-4 space-y-0.5">
+        <p>
+          {desdeOInicio
+            ? `Desde ${formatData(inicio)}, quando a MoraMétrica entrou no ar, até ${formatData(fim)}`
+            : `De ${formatData(inicio)} a ${formatData(fim)}`}
+          {completo
+            ? `: ${qtdDias}, todos completos.`
+            : `: ${qtdDias}, com hoje contado até ${formatHora(resultado.atualizado_em)}.`}
+        </p>
+        {linhaHoje}
+        {numeros.buscas.delta != null && <p>Comparado ao mesmo número de dias logo antes.</p>}
+        {semanal && <p>No gráfico, cada ponto é a média por dia de uma semana.</p>}
+      </div>
+      <CardsMoraMetrica {...numeros} />
+      <GraficoMoraMetrica serie={serie} semanal={semanal} />
+    </>
+  );
+}
+
 function MoraMetricaSecao({ dados, serie, semanal, hoje, inicio, fim, atualizadoEm, recarga }: {
   dados: DashboardData["morametrica"];
   serie: PontoSerie[];
@@ -621,13 +732,34 @@ function MoraMetricaSecao({ dados, serie, semanal, hoje, inicio, fim, atualizado
   const [modo, setModo] = useState<ModoMoraMetrica>("periodo");
   // Abre no último dia completo
   const [dia, setDia] = useState(fim);
+  // null = ainda não mexeu: acompanha o período do painel
+  const [deEscolhido, setDe] = useState<string | null>(null);
+  const [ateEscolhido, setAte] = useState<string | null>(null);
   // fim é ontem: sem a hora da leitura, hoje é o dia seguinte a ele
   const dataHoje = atualizadoEm ? atualizadoEm.slice(0, 10) : diaSeguinte(fim);
 
-  // O gráfico começa no primeiro dia com uso: antes disso a MoraMétrica não existia
-  const primeiro = serie.findIndex((p) => p.mm_acessos > 0 || p.mm_buscas > 0);
-  const comUso = primeiro === -1 ? [] : serie.slice(primeiro);
   const desde = inicio > INICIO_MORAMETRICA ? inicio : INICIO_MORAMETRICA;
+  const de = deEscolhido ?? desde;
+  const ate = ateEscolhido ?? fim;
+
+  const linhaHoje = hoje && (
+    <p>
+      Hoje, {ateHora(atualizadoEm)}: {fmt(hoje.mm_buscas)}{" "}
+      {hoje.mm_buscas === 1 ? "busca" : "buscas"}
+    </p>
+  );
+
+  const campoData = (rotulo: string, valor: string, onChange: (v: string) => void) => (
+    <input
+      type="date"
+      aria-label={rotulo}
+      value={valor}
+      min={INICIO_MORAMETRICA}
+      max={dataHoje}
+      onChange={(e) => onChange(e.target.value)}
+      className="text-xs border border-slate-200 rounded-full px-3 py-1.5 text-slate-600 focus:outline-none focus:border-[#585a4f]"
+    />
+  );
 
   return (
     <section className="bg-white rounded-2xl border border-slate-200 p-5">
@@ -638,13 +770,13 @@ function MoraMetricaSecao({ dados, serie, semanal, hoje, inicio, fim, atualizado
           </p>
           <h3 className="font-semibold text-slate-800 mt-0.5">Uso da MoraMétrica</h3>
         </div>
-        {modo === "periodo" && (
+        {modo !== "dia" && (
           <Legenda itens={[{ cor: GOLD, rotulo: "Buscas" }, { cor: OLIVE, rotulo: "Visitas" }]} />
         )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-3">
-        <div className="flex items-center gap-1 bg-slate-50 rounded-full p-1">
+        <div className="flex flex-wrap items-center gap-1 bg-slate-50 rounded-3xl p-1">
           {MODOS_MORAMETRICA.map((m) => (
             <button
               key={m.v}
@@ -660,51 +792,36 @@ function MoraMetricaSecao({ dados, serie, semanal, hoje, inicio, fim, atualizado
             </button>
           ))}
         </div>
-        {modo === "dia" && (
-          <input
-            type="date"
-            aria-label="Dia"
-            value={dia}
-            min={INICIO_MORAMETRICA}
-            max={dataHoje}
-            onChange={(e) => setDia(e.target.value)}
-            className="text-xs border border-slate-200 rounded-full px-3 py-1.5 text-slate-600 focus:outline-none focus:border-[#585a4f]"
-          />
+        {modo === "dia" && campoData("Dia", dia, setDia)}
+        {modo === "personalizado" && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            de {campoData("Data inicial", de, setDe)}
+            até {campoData("Data final", ate, setAte)}
+          </div>
         )}
       </div>
 
       {modo === "dia" ? (
         <MoraMetricaDoDia dia={dia} hoje={dataHoje} recarga={recarga} />
+      ) : modo === "personalizado" ? (
+        <MoraMetricaDoIntervalo inicio={de} fim={ate} hoje={dataHoje} recarga={recarga} />
+      ) : modo === "inicio" ? (
+        <MoraMetricaDoIntervalo
+          inicio={INICIO_MORAMETRICA} fim={fim} hoje={dataHoje} recarga={recarga}
+          desdeOInicio linhaHoje={linhaHoje}
+        />
       ) : (
         <>
           <div className="text-xs text-slate-400 mb-4 space-y-0.5">
             {desde <= fim && (
               <p>De {formatData(desde)} a {formatData(fim)}, dias completos.</p>
             )}
-            {hoje && (
-              <p>
-                Hoje, {ateHora(atualizadoEm)}: {fmt(hoje.mm_buscas)}{" "}
-                {hoje.mm_buscas === 1 ? "busca" : "buscas"}
-              </p>
-            )}
+            {linhaHoje}
           </div>
 
           <CardsMoraMetrica {...dados} />
 
-          <div className="h-48 mt-4">
-            {comUso.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-sm text-slate-400">
-                Nenhum uso da MoraMétrica no período.
-              </div>
-            ) : (
-              <GraficoDuplo
-                dados={semanal ? mediaSemanal(comUso) : comUso}
-                fundo={{ chave: "mm_visitas", nome: "Visitas" }}
-                frente={{ chave: "mm_buscas", nome: "Buscas" }}
-                idGradiente="gradMoraMetrica"
-              />
-            )}
-          </div>
+          <GraficoMoraMetrica serie={serie} semanal={semanal} />
         </>
       )}
     </section>

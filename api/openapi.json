@@ -8503,6 +8503,68 @@
         ]
       }
     },
+    "/analytics/morametrica/periodo": {
+      "get": {
+        "description": "Uso da MoraMétrica entre dois dias quaisquer, os dois incluídos. Dias antes\ndo lançamento são ignorados.\n\nO delta compara com o mesmo número de dias logo antes. É None quando esse\nperíodo anterior começa antes do lançamento, ou quando `fim` é hoje, que\nainda não terminou (`completo` false, contado até `atualizado_em`).",
+        "operationId": "analytics_morametrica_periodo_analytics_morametrica_periodo_get",
+        "parameters": [
+          {
+            "description": "Primeiro dia, no fuso de Brasília (AAAA-MM-DD)",
+            "in": "query",
+            "name": "inicio",
+            "required": true,
+            "schema": {
+              "description": "Primeiro dia, no fuso de Brasília (AAAA-MM-DD)",
+              "format": "date",
+              "title": "Inicio",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Último dia, incluído (AAAA-MM-DD)",
+            "in": "query",
+            "name": "fim",
+            "required": true,
+            "schema": {
+              "description": "Último dia, incluído (AAAA-MM-DD)",
+              "format": "date",
+              "title": "Fim",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Analytics Morametrica Periodo",
+        "tags": [
+          "Analytics",
+          "Analytics"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "description": "Autentica um usuário interno via e-mail e senha.",

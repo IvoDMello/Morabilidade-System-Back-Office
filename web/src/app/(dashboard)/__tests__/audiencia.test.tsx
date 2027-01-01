@@ -223,6 +223,58 @@ describe("Página /audiencia", () => {
     });
   });
 
+  describe("MoraMétrica por intervalo", () => {
+    const URL = "/analytics/morametrica/periodo";
+
+    beforeEach(() => {
+      vi.mocked(api.get).mockImplementation(((url: string, { params }: { params: { inicio: string; fim: string } }) =>
+        Promise.resolve({
+          data: url !== URL ? DASHBOARD_OK : {
+            ...params,
+            completo: params.fim < "2026-11-04",
+            atualizado_em: "2026-11-04T15:09:10-03:00",
+            numeros: {
+              visitas: { valor: 1167, delta: null }, acessos: { valor: 1295, delta: null },
+              buscas: { valor: 6198, delta: null }, sem_resultado: { valor: 435, delta: null },
+            },
+            serie: DASHBOARD_OK.serie,
+          },
+        })) as never);
+    });
+
+    it("desde o início vai do lançamento até ontem, com a data e hoje à parte", async () => {
+      render(<AudienciaPage />);
+      fireEvent.click(await screen.findByRole("button", { name: "Desde o início" }));
+      expect(await screen.findByText("6.198")).toBeInTheDocument();
+      expect(api.get).toHaveBeenCalledWith(URL, { params: { inicio: "2026-11-02", fim: "2026-11-03" } });
+      expect(screen.getByText(
+        "Desde 02/11/2026, quando a MoraMétrica entrou no ar, até 03/11/2026: 2 dias, todos completos."
+      )).toBeInTheDocument();
+      expect(screen.getByText(/Hoje, até 15:07: 12 buscas/)).toBeInTheDocument();
+    });
+
+    it("personalizado consulta as datas escolhidas", async () => {
+      render(<AudienciaPage />);
+      fireEvent.click(await screen.findByRole("button", { name: "Personalizado" }));
+      fireEvent.change(screen.getByLabelText("Data inicial"), { target: { value: "2026-11-03" } });
+      fireEvent.change(screen.getByLabelText("Data final"), { target: { value: "2026-11-04" } });
+      expect(await screen.findByText(/De 03\/11\/2026 a 04\/11\/2026.*hoje contado até 15:09/)).toBeInTheDocument();
+      expect(api.get).toHaveBeenCalledWith(URL, { params: { inicio: "2026-11-03", fim: "2026-11-04" } });
+    });
+
+    it("não consulta intervalo invertido nem anterior ao lançamento", async () => {
+      render(<AudienciaPage />);
+      fireEvent.click(await screen.findByRole("button", { name: "Personalizado" }));
+      await screen.findByText("6.198");
+      vi.mocked(api.get).mockClear();
+      fireEvent.change(screen.getByLabelText("Data inicial"), { target: { value: "2026-11-04" } });
+      expect(screen.getByText("A data inicial precisa vir antes da final.")).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("Data inicial"), { target: { value: "2026-10-20" } });
+      expect(screen.getByText(/Escolha datas entre 02\/11\/2026/)).toBeInTheDocument();
+      expect(api.get).not.toHaveBeenCalled();
+    });
+  });
+
   it("avisa quando o histórico começa depois do início do período", async () => {
     vi.mocked(api.get).mockResolvedValue({
       data: { ...DASHBOARD_OK, historico_desde: "2026-10-20" },
