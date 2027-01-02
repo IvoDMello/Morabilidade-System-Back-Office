@@ -50,3 +50,14 @@ def test_falha_de_rede_e_engolida_com_aviso(monkeypatch, caplog):
     with patch.object(revalidacao.httpx, "post", side_effect=httpx.ConnectTimeout("lento")):
         revalidacao.revalidar_imovel("MB-00043")
     assert "Falha ao revalidar site para MB-00043" in caplog.text
+
+
+def test_recusa_do_site_vira_aviso_sem_expor_o_segredo(monkeypatch, caplog):
+    _configurar(monkeypatch)
+    recusa = httpx.Response(
+        401, request=httpx.Request("POST", "https://www.morabilidade.com/api/revalidate")
+    )
+    with patch.object(revalidacao.httpx, "post", return_value=recusa):
+        revalidacao.revalidar_imovel("MB-00078")
+    assert "Site recusou a revalidação de MB-00078: HTTP 401" in caplog.text
+    assert "s3gr3do" not in caplog.text

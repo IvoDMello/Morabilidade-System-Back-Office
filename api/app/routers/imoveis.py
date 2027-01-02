@@ -443,8 +443,9 @@ def bairros_disponiveis_publico(request: Request):
         .not_.is_("bairro", "null")
         .execute()
     )
-    bairros = sorted({row["bairro"] for row in (result.data or []) if row.get("bairro")})
-    return bairros
+    # Mesma limpeza de /localidades: "Leblon " e "Leblon" são o mesmo bairro.
+    bairros = {(row.get("bairro") or "").strip() for row in (result.data or [])}
+    return _dedup_por_norm(b for b in bairros if b)
 
 
 @router.get("/publico/disponiveis", response_model=List[ImovelListOut], tags=["Site Público"])

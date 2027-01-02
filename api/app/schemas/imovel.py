@@ -1,4 +1,4 @@
-from pydantic import BaseModel, field_serializer
+from pydantic import BaseModel, field_serializer, field_validator
 from typing import Optional, List
 from enum import Enum
 from decimal import Decimal
@@ -81,6 +81,12 @@ class ImovelCreate(BaseModel):
     proprietario_id: Optional[str] = None  # FK para clientes; sincroniza com contratos_locacao
     destaque_ordem: Optional[int] = None  # 1-10 ou None
     tag_ids: Optional[List[str]] = []
+
+    # Espaço sobrando na ponta ("Leblon ") duplicava o bairro no filtro do site.
+    @field_validator("cidade", "bairro", "logradouro")
+    @classmethod
+    def _aparar_espacos(cls, v: Optional[str]) -> Optional[str]:
+        return v.strip() if v else v
 
 
 class ImovelUpdate(ImovelCreate):

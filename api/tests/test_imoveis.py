@@ -554,6 +554,15 @@ def test_bairros_publico_deduplica(anon_client):
     assert res.json().count("Pinheiros") == 1
 
 
+def test_bairros_publico_deduplica_ignorando_espacos_e_caixa(anon_client):
+    rows = [{"bairro": "Leblon"}, {"bairro": "Leblon "}, {"bairro": "leblon"}, {"bairro": "  "}]
+    db = make_db_mock(MagicMock(data=rows))
+    with patch("app.routers.imoveis.supabase_admin", db):
+        res = anon_client.get("/imoveis/publico/bairros")
+    assert res.status_code == 200
+    assert res.json() == ["Leblon"]
+
+
 def test_bairros_publico_exclui_nulos_e_vazios(anon_client):
     rows = [{"bairro": "Pinheiros"}, {"bairro": None}, {"bairro": ""}]
     db = make_db_mock(MagicMock(data=rows))

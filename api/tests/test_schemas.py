@@ -2,7 +2,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.imovel import ImovelCreate
+from app.schemas.imovel import ImovelCreate, ImovelUpdate
 from app.schemas.cliente import ClienteCreate
 from app.schemas.tag import TagCreate
 from app.schemas.user import UserCreate
@@ -51,6 +51,18 @@ class TestImovelCreate:
         imovel = ImovelCreate(**self._base(valor_venda=500_000.0, dormitorios=3))
         assert imovel.valor_venda == 500_000.0
         assert imovel.dormitorios == 3
+
+    def test_apara_espacos_do_endereco(self):
+        imovel = ImovelCreate(
+            **self._base(cidade="Rio de Janeiro ", bairro=" Leblon ", logradouro="João de Barros ")
+        )
+        assert imovel.cidade == "Rio de Janeiro"
+        assert imovel.bairro == "Leblon"
+        assert imovel.logradouro == "João de Barros"
+
+    def test_update_apara_so_o_que_foi_enviado(self):
+        updates = ImovelUpdate(bairro="Leblon ").model_dump(exclude_unset=True)
+        assert updates == {"bairro": "Leblon"}
 
 
 # ── ClienteCreate ─────────────────────────────────────────────────────────────
